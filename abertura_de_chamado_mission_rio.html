@@ -1,0 +1,2370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abertura de Chamado Missionário — Mapa de Palpites ao Vivo</title>
+
+  <!-- Fontes Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            navy: {
+              950: '#090E1A',
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+            },
+            gold: {
+              400: '#F59E0B',
+              500: '#D4AF37',
+              600: '#B89225',
+            },
+            cream: '#FAF9F6',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #FAF9F6;
+      color: #0F172A;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Fundo oceânico suave para o palco do mapa fixo */
+    .ocean-backdrop {
+      background: linear-gradient(180deg, #D9EBF7 0%, #CBE3F4 100%);
+    }
+
+    /* Palco proporcional 1200x620 do mapa fixo */
+    #map-stage {
+      aspect-ratio: 1200 / 620;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* Marcadores posicionados em porcentagem exata sobre o SVG */
+    .mission-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .mission-dot {
+      border-radius: 9999px;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mission-dot:hover {
+      transform: scale(1.18);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.52);
+    }
+
+    .mission-dot-count {
+      color: #FFFFFF;
+      font-weight: 800;
+      line-height: 1;
+      text-shadow: 0 1px 2px rgba(15, 23, 42, 0.85);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .dot-first {
+      background: linear-gradient(135deg, #F59E0B, #D4AF37);
+    }
+    .dot-second {
+      background: linear-gradient(135deg, #3B82F6, #2563EB);
+    }
+    .dot-both {
+      background: linear-gradient(135deg, #F59E0B 50%, #2563EB 50%);
+    }
+
+    /* Animação de pulso ao clicar/selecionar uma missão */
+    .pin-highlight .mission-dot {
+      animation: pinFocusPulse 1.15s ease-out 3;
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.92), 0 6px 16px rgba(15, 23, 42, 0.55);
+    }
+
+    @keyframes pinFocusPulse {
+      0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.95); transform: scale(1); }
+      60% { box-shadow: 0 0 0 14px rgba(212, 175, 55, 0); transform: scale(1.22); }
+      100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); transform: scale(1); }
+    }
+
+    .mission-pin .guest-label {
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      color: #FAF9F6;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      border-radius: 9999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .labels-hidden .guest-label {
+      display: none !important;
+    }
+
+    /* Marcador de Revelação da Missão Oficial */
+    .official-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 120;
+    }
+
+    .mission-official-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #FEF08A 0%, #D4AF37 60%, #B45309 100%);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.8);
+      animation: pulseGold 1.8s infinite;
+    }
+
+    .official-label {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #D4AF37, #F59E0B);
+      color: #0F172A;
+      border: 2px solid #FFFFFF;
+      border-radius: 9999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.55);
+      white-space: nowrap;
+    }
+
+    @keyframes pulseGold {
+      0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.85); transform: scale(1); }
+      70% { box-shadow: 0 0 0 18px rgba(212, 175, 55, 0); transform: scale(1.12); }
+      100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); transform: scale(1); }
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.6);
+    }
+
+    /* Animação suave de entrada */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.32s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-cream text-navy-900 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Barra de Navegação Superior (oculta automaticamente em modo tela cheia) -->
+  <header id="top-navbar" class="bg-navy-900 text-white border-b border-gold-500/30 sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+      <a href="#admin" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-900 font-bold shadow">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="font-serif font-bold text-sm sm:text-base tracking-wide text-white group-hover:text-gold-400 transition">Chamado Missionário</span>
+          <span class="hidden sm:block text-[10px] uppercase tracking-widest text-gold-400/90">Abertura ao Vivo</span>
+        </div>
+      </a>
+
+      <nav class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium overflow-x-auto">
+        <a id="nav-admin" href="#admin" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">Admin</a>
+        <a id="nav-qrcode" href="#qrcode" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">QR Code</a>
+        <a id="nav-palpite" href="#palpite" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">Palpites</a>
+        <a id="nav-mapa" href="#mapa" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">Mapa ao Vivo</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Container Principal das Views -->
+  <main id="app-root" class="flex-1 flex flex-col relative">
+    <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+      <div class="w-12 h-12 border-4 border-navy-900/20 border-t-gold-500 rounded-full animate-spin mb-4"></div>
+      <p class="text-navy-700 font-medium">Conectando ao servidor em tempo real...</p>
+    </div>
+  </main>
+
+  <!-- Container de Toasts -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal de Confirmação Customizado (substitui confirm/alert) -->
+  <div id="confirm-modal" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-navy-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fade-up">
+      <h3 id="confirm-modal-title" class="text-lg font-bold text-navy-900 mb-2">Confirmar ação</h3>
+      <p id="confirm-modal-message" class="text-sm text-slate-600 mb-6"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-modal-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+        <button id="confirm-modal-ok" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition shadow">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Flutuante de QR Code no Mapa -->
+  <div id="map-qr-modal" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-navy-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-2 border-gold-500/40 relative animate-fade-up">
+      <button id="close-map-qr-modal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition" aria-label="Fechar">✕</button>
+      <p class="text-xs font-bold uppercase tracking-widest text-gold-600 mb-1">Participe Agora</p>
+      <h3 id="map-qr-couple" class="font-serif text-xl font-bold text-navy-900 mb-3">Abertura de Chamado</h3>
+      <div id="map-qr-container" class="flex justify-center p-4 bg-cream rounded-2xl border border-slate-200 mb-4"></div>
+      <p class="text-xs text-slate-600 mb-3">Aponte a câmera do celular para enviar seus 2 palpites no mapa ao vivo!</p>
+      <button id="map-qr-copy-btn" class="w-full py-2.5 rounded-xl bg-navy-900 text-white text-sm font-semibold hover:bg-navy-800 transition">Copiar Link dos Convidados</button>
+    </div>
+  </div>
+
+  <!-- Script Principal (ES Module com Firebase v11.6.1) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. LISTA EXATA E COMPLETA DAS 138 MISSÕES COM COORDENADAS REAIS
+    // =========================================================================
+    const MISSIONS = [
+      { id: 1, name: "Missão República Democrática do Congo Kinshasa Sul", lat: -4.4017, lng: 15.2663 },
+      { id: 2, name: "Missão República Democrática do Congo Kinshasa Oeste", lat: -4.3276, lng: 15.2136 },
+      { id: 3, name: "Missão República Democrática do Congo Kolwezi", lat: -10.7148, lng: 25.4667 },
+      { id: 4, name: "Missão Quênia Nairóbi Leste", lat: -1.2921, lng: 36.8819 },
+      { id: 5, name: "Missão Costa do Marfim Yamoussoukro", lat: 6.8276, lng: -5.2893 },
+      { id: 6, name: "Missão Gana Acra Norte", lat: 5.6500, lng: -0.1870 },
+      { id: 7, name: "Missão Gana Kumasi", lat: 6.6885, lng: -1.6244 },
+      { id: 8, name: "Missão Gana Takoradi", lat: 4.8986, lng: -1.7603 },
+      { id: 9, name: "Missão Nigéria Calabar", lat: 4.9757, lng: 8.3417 },
+      { id: 10, name: "Missão Nigéria Ibadan", lat: 7.3775, lng: 3.9470 },
+      { id: 11, name: "Missão Nigéria Port Harcourt Norte", lat: 4.8472, lng: 7.0498 },
+      { id: 12, name: "Missão Nigéria Uyo", lat: 5.0377, lng: 7.9128 },
+      { id: 13, name: "Missão Serra Leoa Bo", lat: 7.9647, lng: -11.7383 },
+      { id: 14, name: "Missão Madagascar Antananarivo Norte", lat: -18.8792, lng: 47.5079 },
+      { id: 15, name: "Missão Moçambique Beira", lat: -19.8436, lng: 34.8389 },
+      { id: 16, name: "Missão Zimbábue Bulawayo", lat: -20.1325, lng: 28.6265 },
+      { id: 17, name: "Missão Zimbábue Harare", lat: -17.8252, lng: 31.0335 },
+      { id: 18, name: "Missão Costa Rica San José Leste", lat: 9.9347, lng: -84.0307 },
+      { id: 19, name: "Missão Costa Rica San José Oeste", lat: 9.9347, lng: -84.1307 },
+      { id: 20, name: "Missão Honduras Comayagüela", lat: 14.0818, lng: -87.2168 },
+      { id: 21, name: "Missão Canadá Calgary", lat: 51.0447, lng: -114.0719 },
+      { id: 22, name: "Missão Canadá Winnipeg", lat: 49.8951, lng: -97.1384 },
+      { id: 23, name: "Missão Idaho Pocatello", lat: 42.8713, lng: -112.4455 },
+      { id: 24, name: "Missão Montana Billings", lat: 45.7833, lng: -108.5007 },
+      { id: 25, name: "Missão Montana Missoula", lat: 46.8721, lng: -113.9940 },
+      { id: 26, name: "Missão Nebraska Omaha", lat: 41.2565, lng: -95.9345 },
+      { id: 27, name: "Missão Dakota do Norte Bismarck", lat: 46.8083, lng: -100.7837 },
+      { id: 28, name: "Missão Canadá Montréal", lat: 45.5017, lng: -73.5673 },
+      { id: 29, name: "Missão Massachusetts Boston", lat: 42.3601, lng: -71.0589 },
+      { id: 30, name: "Missão Nova York Cidade de Nova York", lat: 40.7128, lng: -74.0060 },
+      { id: 31, name: "Missão Nova York Syracuse", lat: 43.0481, lng: -76.1474 },
+      { id: 32, name: "Missão Ohio Cincinnati", lat: 39.1031, lng: -84.5120 },
+      { id: 33, name: "Missão Pensilvânia Filadélfia", lat: 39.9526, lng: -75.1652 },
+      { id: 34, name: "Missão Washington DC Sul", lat: 38.8048, lng: -77.0469 },
+      { id: 35, name: "Missão Califórnia Los Angeles", lat: 34.0522, lng: -118.2437 },
+      { id: 36, name: "Missão Califórnia Modesto", lat: 37.6391, lng: -120.9969 },
+      { id: 37, name: "Missão Havaí Honolulu", lat: 21.3069, lng: -157.8583 },
+      { id: 38, name: "Missão Washington Spokane", lat: 47.6588, lng: -117.4260 },
+      { id: 39, name: "Missão Washington Tacoma", lat: 47.2529, lng: -122.4443 },
+      { id: 40, name: "Missão Flórida Orlando", lat: 28.5383, lng: -81.3792 },
+      { id: 41, name: "Missão Flórida Tallahassee", lat: 30.4383, lng: -84.2807 },
+      { id: 42, name: "Missão Carolina do Norte Charlotte", lat: 35.2271, lng: -80.8431 },
+      { id: 43, name: "Missão Carolina do Sul Charleston", lat: 32.7765, lng: -79.9311 },
+      { id: 44, name: "Missão Nevada Las Vegas Leste", lat: 36.1699, lng: -115.0598 },
+      { id: 45, name: "Missão Novo México Farmington", lat: 36.7281, lng: -108.2187 },
+      { id: 46, name: "Missão Texas Dallas Sul", lat: 32.6867, lng: -96.7970 },
+      { id: 47, name: "Missão Texas El Paso", lat: 31.7619, lng: -106.4850 },
+      { id: 48, name: "Missão Texas Houston Sul", lat: 29.6604, lng: -95.3698 },
+      { id: 49, name: "Missão Bolívia Cochabamba Norte", lat: -17.3600, lng: -66.1568 },
+      { id: 50, name: "Missão Bolívia Cochabamba Sul", lat: -17.4300, lng: -66.1568 },
+      { id: 51, name: "Missão Bolívia La Paz El Alto", lat: -16.5048, lng: -68.1633 },
+      { id: 52, name: "Missão Colômbia Bogotá Norte", lat: 4.7110, lng: -74.0721 },
+      { id: 53, name: "Missão Colômbia Medellín", lat: 6.2442, lng: -75.5812 },
+      { id: 54, name: "Missão Equador Quito Oeste", lat: -0.1807, lng: -78.5278 },
+      { id: 55, name: "Missão Peru Lima Nordeste", lat: -11.9800, lng: -76.9800 },
+      { id: 56, name: "Missão Peru Lima Sul", lat: -12.1500, lng: -76.9900 },
+      { id: 57, name: "Missão Peru Piura", lat: -5.1945, lng: -80.6328 },
+      { id: 58, name: "Missão Peru Trujillo Sul", lat: -8.1300, lng: -79.0288 },
+      { id: 59, name: "Missão Venezuela Barcelona", lat: 10.1362, lng: -64.6862 },
+      { id: 60, name: "Missão Argentina Bahía Blanca", lat: -38.7183, lng: -62.2663 },
+      { id: 61, name: "Missão Argentina Neuquén", lat: -38.9516, lng: -68.0591 },
+      { id: 62, name: "Missão Argentina Santa Fe", lat: -31.6107, lng: -60.6973 },
+      { id: 63, name: "Missão Argentina Tucumán", lat: -26.8083, lng: -65.2176 },
+      { id: 64, name: "Missão Chile La Serena", lat: -29.9027, lng: -71.2519 },
+      { id: 65, name: "Missão Chile Santiago Leste", lat: -33.4489, lng: -70.5793 },
+      { id: 66, name: "Missão Chile Viña del Mar", lat: -33.0153, lng: -71.5500 },
+      { id: 67, name: "Missão Paraguai Assunção", lat: -25.2637, lng: -57.5759 },
+      { id: 68, name: "Missão Camboja Phnom Penh Leste", lat: 11.5564, lng: 104.9682 },
+      { id: 69, name: "Missão Camboja Phnom Penh Oeste", lat: 11.5564, lng: 104.8882 },
+      { id: 70, name: "Missão China Hong Kong", lat: 22.3193, lng: 114.1694 },
+      { id: 71, name: "Missão Índia Nova Délhi", lat: 28.6139, lng: 77.2090 },
+      { id: 72, name: "Missão Indonésia Jacarta", lat: -6.2088, lng: 106.8456 },
+      { id: 73, name: "Missão Taiwan Kaohsiung", lat: 22.6273, lng: 120.3014 },
+      { id: 74, name: "Missão Taiwan Taipé", lat: 25.0330, lng: 121.5654 },
+      { id: 75, name: "Missão Tailândia Bangkok Leste", lat: 13.7563, lng: 100.5618 },
+      { id: 76, name: "Missão Tailândia Bangkok Oeste", lat: 13.7563, lng: 100.4418 },
+      { id: 77, name: "Missão Vietnã Hanói", lat: 21.0285, lng: 105.8542 },
+      { id: 78, name: "Missão Japão Fukuoka", lat: 33.5902, lng: 130.4017 },
+      { id: 79, name: "Missão Japão Nagoya", lat: 35.1815, lng: 136.9066 },
+      { id: 80, name: "Missão Japão Sendai", lat: 38.2682, lng: 140.8694 },
+      { id: 81, name: "Missão Japão Tóquio Sul", lat: 35.6195, lng: 139.6917 },
+      { id: 82, name: "Missão Coreia Seul", lat: 37.5665, lng: 126.9780 },
+      { id: 83, name: "Missão Brasil Belo Horizonte", lat: -19.9167, lng: -43.9345 },
+      { id: 84, name: "Missão Brasil Cuiabá", lat: -15.6014, lng: -56.0979 },
+      { id: 85, name: "Missão Brasil Juiz de Fora", lat: -21.7642, lng: -43.3503 },
+      { id: 86, name: "Missão Brasil Manaus Sul", lat: -3.1190, lng: -60.0217 },
+      { id: 87, name: "Missão Brasil Porto Alegre Norte", lat: -29.9900, lng: -51.1800 },
+      { id: 88, name: "Missão Brasil Porto Alegre Sul", lat: -30.0900, lng: -51.2300 },
+      { id: 89, name: "Missão Brasil Rio de Janeiro Sul", lat: -22.9711, lng: -43.1822 },
+      { id: 90, name: "Missão Brasil São Paulo Leste", lat: -23.5489, lng: -46.5288 },
+      { id: 91, name: "Missão Brasil Teresina", lat: -5.0892, lng: -42.8019 },
+      { id: 92, name: "Missão Barbados Bridgetown", lat: 13.0969, lng: -59.6145 },
+      { id: 93, name: "Missão República Dominicana Santiago", lat: 19.4517, lng: -70.6970 },
+      { id: 94, name: "Missão República Dominicana Santo Domingo Norte", lat: 18.5200, lng: -69.9312 },
+      { id: 95, name: "Missão Guiana Georgetown", lat: 6.8013, lng: -58.1551 },
+      { id: 96, name: "Missão Haiti Porto Príncipe", lat: 18.5944, lng: -72.3074 },
+      { id: 97, name: "Missão Jamaica Kingston", lat: 17.9712, lng: -76.7936 },
+      { id: 98, name: "Missão Bélgica/Países Baixos", lat: 51.2194, lng: 4.4025 },
+      { id: 99, name: "Missão França Lyon", lat: 45.7640, lng: 4.8357 },
+      { id: 100, name: "Missão Alemanha Berlim", lat: 52.5200, lng: 13.4050 },
+      { id: 101, name: "Missão Alemanha Hamburgo", lat: 53.5511, lng: 9.9937 },
+      { id: 102, name: "Missão Espanha Madri Sul", lat: 40.3600, lng: -3.7038 },
+      { id: 103, name: "Missão Dinamarca Copenhague", lat: 55.6761, lng: 12.5683 },
+      { id: 104, name: "Missão Inglaterra Bristol", lat: 51.4545, lng: -2.5879 },
+      { id: 105, name: "Missão Noruega Oslo", lat: 59.9139, lng: 10.7522 },
+      { id: 106, name: "Missão Portugal Lisboa", lat: 38.7223, lng: -9.1393 },
+      { id: 107, name: "Missão Portugal Porto", lat: 41.1579, lng: -8.6291 },
+      { id: 108, name: "Missão Escócia/Irlanda", lat: 55.9533, lng: -3.1883 },
+      { id: 109, name: "Missão Filipinas Bacolod", lat: 10.6765, lng: 122.9509 },
+      { id: 110, name: "Missão Filipinas Butuan", lat: 8.9475, lng: 125.5406 },
+      { id: 111, name: "Missão Filipinas Cabanatuan", lat: 15.4865, lng: 120.9734 },
+      { id: 112, name: "Missão Filipinas Dumaguete", lat: 9.3068, lng: 123.3054 },
+      { id: 113, name: "Missão Filipinas General Santos", lat: 6.1164, lng: 125.1716 },
+      { id: 114, name: "Missão Filipinas Iloilo", lat: 10.7202, lng: 122.5621 },
+      { id: 115, name: "Missão Filipinas Laoag", lat: 18.1960, lng: 120.5927 },
+      { id: 116, name: "Missão Filipinas Tuguegarao", lat: 17.6132, lng: 121.7270 },
+      { id: 117, name: "Missão Filipinas Urdaneta", lat: 15.9761, lng: 120.5710 },
+      { id: 118, name: "Missão México Cuernavaca", lat: 18.9242, lng: -99.2216 },
+      { id: 119, name: "Missão México Guadalajara", lat: 20.6597, lng: -103.3496 },
+      { id: 120, name: "Missão México Mexicali", lat: 32.6245, lng: -115.4523 },
+      { id: 121, name: "Missão México Cidade do México Sul", lat: 19.3200, lng: -99.1332 },
+      { id: 122, name: "Missão México Puebla Leste", lat: 19.0414, lng: -98.1500 },
+      { id: 123, name: "Missão México Puebla Norte", lat: 19.0900, lng: -98.2063 },
+      { id: 124, name: "Missão México Tampico", lat: 22.2331, lng: -97.8611 },
+      { id: 125, name: "Missão Austrália Adelaide", lat: -34.9285, lng: 138.6007 },
+      { id: 126, name: "Missão Austrália Perth", lat: -31.9505, lng: 115.8605 },
+      { id: 127, name: "Missão Austrália Sydney", lat: -33.8688, lng: 151.2093 },
+      { id: 128, name: "Missão Papua-Nova Guiné Port Moresby", lat: -9.4438, lng: 147.1803 },
+      { id: 129, name: "Missão Samoa Apia", lat: -13.8507, lng: -171.7514 },
+      { id: 130, name: "Missão Vanuatu Port Vila", lat: -17.7333, lng: 168.3273 },
+      { id: 131, name: "Missão Utah Layton", lat: 41.0602, lng: -111.9711 },
+      { id: 132, name: "Missão Utah Ogden", lat: 41.2230, lng: -111.9738 },
+      { id: 133, name: "Missão Utah Provo", lat: 40.2338, lng: -111.6585 },
+      { id: 134, name: "Missão Utah Salt Lake City Leste", lat: 40.7608, lng: -111.8200 },
+      { id: 135, name: "Missão Utah Salt Lake City Sul", lat: 40.6900, lng: -111.8910 },
+      { id: 136, name: "Missão Utah Salt Lake City Oeste", lat: 40.7608, lng: -111.9800 },
+      { id: 137, name: "Missão Utah Saratoga Springs", lat: 40.3491, lng: -111.9047 },
+      { id: 138, name: "Missão Utah Spanish Fork", lat: 40.1150, lng: -111.6549 }
+    ];
+
+    const MISSION_BY_NAME = new Map(MISSIONS.map(m => [m.name, m]));
+
+    // =========================================================================
+    // 2. CONFIGURAÇÃO E INICIALIZAÇÃO DO FIREBASE (REGRAS ESTRITAS)
+    // =========================================================================
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+      ? JSON.parse(__firebase_config)
+      : {
+          apiKey: "AIzaSyBie_e5UDC4_aUXE0CmN9OENn9lsnffAkE",
+          authDomain: "chamados-acbdd.firebaseapp.com",
+          projectId: "chamados-acbdd",
+          storageBucket: "chamados-acbdd.firebasestorage.app",
+          messagingSenderId: "758759554838",
+          appId: "1:758759554838:web:c68fba35a5806e647a9a37",
+          measurementId: "G-VJQCCMNH43"
+        };
+
+    // Estado global reativo em memória
+    const state = {
+      sessions: [],
+      guesses: [],
+      selectedSessionId: null,
+      customBaseUrl: window.location.href.split('#')[0],
+      route: 'admin',
+      routeSessionId: null,
+      showLabels: true,
+      mapRenderedSessionId: null,
+      detailedWorldSvg: null,
+      detailedWorldLoading: false,
+      activePopoverMission: null,
+      highlightedMission: null,
+      highlightTimer: null,
+      currentMissionGroups: new Map(),
+      knownGuessIds: new Set(),
+      initialGuessesLoaded: false,
+      lastRevealedMission: null,
+      sidebarOpen: true,
+    };
+
+    // =========================================================================
+    // 3. MOTOR DE MAPA MUNDI FIXO (PROJEÇÃO EQUIRETANGULAR PURA + 2 CAMADAS)
+    // =========================================================================
+    const MAP_WIDTH = 1200;
+    const MAP_HEIGHT = 620;
+
+    // Projeção matemática exata compartilhada pelo SVG e pelos marcadores HTML
+    function project(lat, lng) {
+      const x = ((lng + 180) / 360) * MAP_WIDTH;
+      const y = ((82 - lat) / 140) * MAP_HEIGHT;
+      return [x, y];
+    }
+
+    // Camada 1: Polígonos geográficos [lng, lat] embutidos (carregamento em 0ms, 100% offline)
+    const OFFLINE_LAND_POLYGONS = [
+      // América do Norte + América Central
+      [
+        [-168, 65.5], [-164, 68.5], [-156.5, 71.2], [-141, 69.8], [-128, 70.5], [-115, 68.5],
+        [-98, 68.5], [-85, 69.5], [-82, 65], [-92, 62.5], [-94, 58.5], [-85, 55.5], [-79, 51.5],
+        [-78, 56], [-77, 62], [-66, 60], [-61, 55.5], [-55.5, 52], [-60, 49.5], [-66, 48.5],
+        [-60, 46], [-65, 43.5], [-68, 44.5], [-70, 42], [-74, 40.5], [-75.5, 36], [-81, 31],
+        [-80, 25.5], [-82.5, 27], [-84.5, 30], [-90, 29.2], [-97, 26.5], [-97.5, 22], [-95, 18.5],
+        [-91, 18.5], [-90, 21.3], [-87, 21.4], [-88.3, 16], [-83.5, 15.5], [-83.2, 10.5],
+        [-80, 9.2], [-77.5, 8.5], [-79.5, 7.5], [-83, 8.5], [-86, 10.8], [-89, 13.5],
+        [-93, 15.2], [-97, 15.8], [-104.5, 19], [-106, 23], [-110, 27.5], [-114.5, 31.5],
+        [-112.5, 28], [-110, 23], [-112, 24.5], [-115.5, 28], [-117.2, 32.6], [-120.5, 34.5],
+        [-122.5, 38], [-124.5, 42.5], [-124.5, 48.3], [-128, 51.5], [-132, 55.5], [-139, 59.5],
+        [-149, 60.5], [-154, 57.5], [-162, 55], [-158, 58.5], [-165, 60.5], [-166, 63], [-168, 65.5]
+      ],
+      // Ilha de Baffin (Canadá Ártico)
+      [[-84, 72.5], [-74, 73.2], [-66, 69], [-62, 66], [-66, 62.5], [-73, 64], [-78, 66], [-84, 70], [-84, 72.5]],
+      // Terra Nova (Newfoundland)
+      [[-59, 47.5], [-56, 51.5], [-53, 49], [-53, 46.8], [-59, 47.5]],
+      // Groenlândia
+      [
+        [-52, 60], [-43, 60], [-37, 65.5], [-22, 70.5], [-18, 76.5], [-22, 81.5],
+        [-45, 81.5], [-62, 80.5], [-72, 77], [-60, 74.5], [-54, 70], [-53, 65], [-52, 60]
+      ],
+      // Islândia
+      [[-24, 64], [-22, 66], [-14, 66.2], [-13.8, 64.2], [-19, 63.4], [-24, 64]],
+      // Cuba
+      [[-84.8, 22], [-82, 23.2], [-77, 21.5], [-74.2, 20.1], [-77.5, 20], [-82, 22.3], [-84.8, 22]],
+      // Hispaniola (Haiti / Rep. Dominicana)
+      [[-74.3, 18.4], [-72.5, 19.8], [-68.4, 18.6], [-69.5, 17.8], [-74.3, 18.4]],
+      // Jamaica
+      [[-78.3, 18.2], [-76.2, 18.0], [-76.5, 17.7], [-78.2, 17.9], [-78.3, 18.2]],
+      // América do Sul
+      [
+        [-77.8, 8.5], [-75.5, 10.8], [-71.5, 12.2], [-66.5, 10.6], [-61.5, 10.2], [-58, 6.8],
+        [-52, 4.5], [-49.5, 0], [-44, -2.5], [-38.5, -3.7], [-34.8, -6.5], [-35.2, -9.5],
+        [-38.5, -13], [-39.5, -18.5], [-41, -22.8], [-46, -24], [-48.5, -27], [-53, -33.8],
+        [-57.5, -35.5], [-57.5, -38.5], [-63, -40.8], [-65, -43.5], [-67.5, -47.5], [-68.5, -52.5],
+        [-66, -54.8], [-70, -55.3], [-74, -52.5], [-75.2, -46], [-73.5, -39], [-71.6, -33],
+        [-71.2, -26], [-70.5, -18.5], [-76, -14.2], [-81.3, -4.7], [-80, -1], [-78, 3.5], [-77.8, 8.5]
+      ],
+      // Grã-Bretanha (Reino Unido)
+      [[-5.5, 50.1], [-4.8, 53.5], [-5.6, 57.5], [-3, 58.6], [-1.8, 57.5], [-1.5, 55], [1.7, 52.5], [1.3, 51], [-3, 50.5], [-5.5, 50.1]],
+      // Irlanda
+      [[-10.2, 51.8], [-9.8, 54.3], [-6.2, 55.2], [-6, 52.2], [-10.2, 51.8]],
+      // Europa Continental + Escandinávia + Itália + Península Ibérica + Ásia Continental
+      [
+        [-9.3, 37], [-9.2, 42.5], [-2, 43.4], [-4.6, 48.4], [2, 51], [6, 53.3], [8.5, 54.2],
+        [8.5, 57.5], [10.6, 57.7], [11.5, 55.3], [10.5, 54.5], [14, 54], [19, 54.5], [21.5, 57.5],
+        [24.5, 59.5], [28.5, 60.2], [21.5, 61.5], [25, 65.5], [20, 63.5], [18, 59.2], [13.5, 55.5],
+        [11.5, 58.5], [10.5, 59.8], [5.5, 58.6], [5.2, 62], [11, 65.5], [17, 68.5], [25, 71],
+        [31, 69.5], [40, 67], [44, 66.5], [58, 69.5], [68, 72.5], [82, 73.5], [104, 77.2],
+        [124, 73.5], [142, 72.5], [162, 70], [178, 66.5], [179.5, 65.5], [173, 61.5], [162, 59.5],
+        [157, 51.5], [156, 56.5], [160, 61.5], [150, 59.5], [138, 55], [141, 52], [136, 45.5],
+        [131, 42.5], [129, 35.2], [126.2, 34.8], [126.5, 38], [124, 39.8], [121.5, 40.8],
+        [118, 39], [122.5, 37], [120, 34.5], [122, 31], [120.5, 27], [117, 23.5], [113.5, 22],
+        [108.5, 21.5], [106, 19], [109.2, 13], [105, 8.8], [103, 10.8], [100.5, 13.5],
+        [100.5, 8.5], [103.8, 1.3], [100.5, 4.5], [98.5, 9], [97, 16.5], [94, 16.5],
+        [92, 21.5], [88.5, 22], [85, 19.5], [80.3, 13], [77.5, 8.1], [74.5, 14.5],
+        [72.5, 21.5], [68.5, 23.5], [66.5, 25], [60, 25.3], [56.5, 26.8], [51, 29.8],
+        [48.5, 29.8], [51.5, 25], [56.3, 25.5], [59.5, 22.5], [54, 17], [43.5, 12.6],
+        [40, 20], [34.8, 28], [32.5, 30.2], [35.2, 32], [36, 36.8], [29, 36.5], [26.5, 39.5],
+        [29, 41.2], [35, 42], [41.5, 41.5], [39, 44.5], [33.5, 45.2], [30, 46.2], [28.5, 42],
+        [25, 40.8], [23.5, 37.2], [20.5, 39.5], [16.5, 43.5], [13.6, 45.6], [12.5, 44],
+        [16.2, 41.2], [18.4, 40], [16, 38], [13.5, 41], [9.2, 44.4], [5.5, 43.2],
+        [3, 42.3], [-0.5, 38.2], [-5.5, 36], [-9.3, 37]
+      ],
+      // Sicília / Sardenha
+      [[12.5, 37.8], [15.5, 38.2], [15.1, 36.7], [12.5, 37.8]],
+      [[8.4, 41.1], [9.7, 41.1], [9.5, 39], [8.3, 39.1], [8.4, 41.1]],
+      // África
+      [
+        [-5.8, 35.8], [10.8, 37], [11.5, 33], [20, 32.5], [25, 31.6], [32.3, 31.3],
+        [34.5, 28], [37.5, 21.5], [43.2, 12.5], [51.3, 11.8], [49, 6.5], [41.5, -1.5],
+        [39.5, -7], [40.5, -14.5], [35.5, -19.5], [32.8, -26], [28, -32.8], [20, -34.8],
+        [18.3, -34], [15.2, -26.5], [12.2, -17], [13.2, -8.5], [11.5, -4], [9.2, 1],
+        [9.2, 4.2], [5.5, 4.3], [1, 6], [-4, 5.2], [-8, 4.5], [-13.5, 9], [-16.8, 12.5],
+        [-17.4, 14.8], [-16.5, 20.8], [-13.5, 27.5], [-9.5, 31], [-5.8, 35.8]
+      ],
+      // Madagascar
+      [[49.3, -12], [50.3, -15.5], [47, -25], [44, -25.2], [44.2, -20], [46.8, -15.5], [49.3, -12]],
+      // Sri Lanka
+      [[80, 9.8], [81.8, 7.5], [80.6, 5.9], [79.8, 7.2], [80, 9.8]],
+      // Japão (Honshu, Kyushu, Shikoku e Hokkaido)
+      [[130, 31.2], [131.5, 33.8], [135.5, 34.5], [139.8, 35.2], [140.8, 36.5], [141.6, 40.5], [140, 41.2], [138.5, 37.5], [135, 35.8], [131, 34.2], [129.8, 33], [130, 31.2]],
+      [[140.2, 41.8], [141.8, 45.4], [145.5, 43.3], [143.2, 42], [140.2, 41.8]],
+      // Taiwan
+      [[121.5, 25.3], [121.8, 23.5], [120.8, 21.9], [120.1, 23], [121.5, 25.3]],
+      // Filipinas (Luzon + Visayas/Mindanao)
+      [[120.5, 18.5], [122.4, 18.2], [122.6, 15.5], [124, 13.2], [121, 13.8], [119.9, 16.2], [120.5, 18.5]],
+      [[122.2, 11.4], [124.2, 11.4], [123.3, 9.3], [121.9, 10.6], [122.2, 11.4]],
+      [[122, 7], [124.5, 8.8], [126.4, 9.2], [126.2, 6.2], [124.8, 5.6], [123.5, 7.2], [122, 7]],
+      // Indonésia (Sumatra, Java, Bornéu, Sulawesi)
+      [[95.3, 5.5], [98.5, 3.6], [103.5, -0.5], [105.8, -5.8], [103.5, -5.2], [99.8, -1], [95.3, 5.5]],
+      [[105.5, -6.1], [110.5, -6.7], [114.4, -7.8], [114.2, -8.7], [108.5, -7.8], [105.5, -6.8], [105.5, -6.1]],
+      [[109, 1.5], [115.5, 5.2], [118.8, 5.5], [118, 1], [116, -3.5], [111.5, -3.4], [109, 1.5]],
+      [[119, -0.5], [125, 1.5], [122.5, -2], [122.5, -5], [119.3, -5.5], [119, -0.5]],
+      // Nova Guiné (Indonésia + Papua-Nova Guiné)
+      [[131, -1.5], [135.5, -2.5], [141, -2.6], [147, -6.5], [150.5, -10.3], [146.5, -9.3], [141, -8.8], [137.5, -5], [132.5, -3.5], [131, -1.5]],
+      // Austrália
+      [
+        [114, -22], [122, -18], [129, -14.8], [136.5, -12.2], [136.5, -15.5], [141, -16],
+        [142.5, -10.8], [146, -18], [153.5, -28], [150, -37.5], [144, -38.5], [138.5, -35],
+        [131, -31.8], [122, -34], [115, -34.3], [113.5, -26.5], [114, -22]
+      ],
+      // Tasmânia
+      [[144.8, -40.8], [148.3, -41.2], [147.2, -43.5], [145.3, -42.6], [144.8, -40.8]],
+      // Nova Zelândia (Ilha Norte e Ilha Sul)
+      [[173, -34.5], [178.5, -37.7], [175.3, -41.4], [173.8, -39.2], [173, -34.5]],
+      [[172.8, -40.7], [174.2, -41.8], [170.5, -45.9], [166.5, -46.2], [169, -43.5], [172.8, -40.7]]
+    ];
+
+    // Converte um anel [[lng, lat], ...] em caminho SVG tratando quebras no antimeridiano (±180°)
+    function ringToSvgPath(ring) {
+      if (!ring || ring.length < 3) return '';
+
+      // Filtra anéis que estejam quase inteiramente na Antártida (lat média < -60)
+      let latSum = 0;
+      for (let i = 0; i < ring.length; i++) {
+        latSum += ring[i][1];
+      }
+      if (latSum / ring.length < -60) return '';
+
+      // Divide o anel em sub-anéis sempre que houver salto > 180° em longitude
+      const subRings = [[]];
+      for (let i = 0; i < ring.length; i++) {
+        const pt = ring[i];
+        if (i > 0) {
+          const prev = ring[i - 1];
+          const diffLng = pt[0] - prev[0];
+          if (Math.abs(diffLng) > 180) {
+            const d1 = 180 - Math.abs(prev[0]);
+            const d2 = 180 - Math.abs(pt[0]);
+            const t = (d1 + d2) > 0 ? d1 / (d1 + d2) : 0.5;
+            const crossLat = prev[1] + (pt[1] - prev[1]) * t;
+            const edgePrev = prev[0] >= 0 ? 180 : -180;
+            const edgeCurr = pt[0] >= 0 ? 180 : -180;
+            subRings[subRings.length - 1].push([edgePrev, crossLat]);
+            subRings.push([[edgeCurr, crossLat]]);
+          }
+        }
+        subRings[subRings.length - 1].push(pt);
+      }
+
+      // Une o último sub-anel ao primeiro quando o anel original é fechado no mesmo hemisfério
+      if (subRings.length > 1) {
+        const firstStart = subRings[0][0];
+        const lastEnd = subRings[subRings.length - 1][subRings[subRings.length - 1].length - 1];
+        if (firstStart && lastEnd && Math.abs(firstStart[0] - lastEnd[0]) < 180) {
+          const tail = subRings.pop();
+          subRings[0] = tail.concat(subRings[0]);
+        }
+      }
+
+      let pathData = '';
+      for (const sub of subRings) {
+        if (sub.length < 3) continue;
+        for (let i = 0; i < sub.length; i++) {
+          const [x, y] = project(sub[i][1], sub[i][0]);
+          pathData += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)} `;
+        }
+        pathData += 'Z ';
+      }
+      return pathData;
+    }
+
+    function buildOfflineWorldSvg() {
+      return OFFLINE_LAND_POLYGONS.map(ring => {
+        const d = ringToSvgPath(ring);
+        if (!d) return '';
+        return `<path d="${d}" fill="#F4F1EA" stroke="#94A3B8" stroke-width="0.9" stroke-linejoin="round" />`;
+      }).join('');
+    }
+
+    const OFFLINE_WORLD_SVG = buildOfflineWorldSvg();
+
+    // Constrói grade sutil de paralelos e meridianos
+    function buildGraticuleSvg() {
+      let lines = '';
+      // Paralelos
+      [-30, 0, 30, 60].forEach(lat => {
+        const [, y] = project(lat, 0);
+        const isEquator = lat === 0;
+        lines += `<line x1="0" y1="${y.toFixed(1)}" x2="${MAP_WIDTH}" y2="${y.toFixed(1)}" stroke="#64748B" stroke-opacity="${isEquator ? '0.24' : '0.14'}" stroke-width="${isEquator ? '0.9' : '0.6'}" ${isEquator ? 'stroke-dasharray="4 4"' : ''} />`;
+      });
+      // Meridianos
+      for (let lng = -150; lng <= 150; lng += 30) {
+        const [x] = project(0, lng);
+        lines += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${MAP_HEIGHT}" stroke="#64748B" stroke-opacity="0.14" stroke-width="0.6" />`;
+      }
+      return lines;
+    }
+
+    const GRATICULE_SVG = buildGraticuleSvg();
+
+    // Decodificador puro de TopoJSON em ~30 linhas (sem dependências externas)
+    function decodeTopoJsonCountries(topology) {
+      const obj = topology?.objects?.countries || Object.values(topology?.objects || {})[0];
+      if (!obj || !topology.arcs) return [];
+      const [sx, sy] = topology.transform?.scale || [1, 1];
+      const [tx, ty] = topology.transform?.translate || [0, 0];
+
+      const decodedArcs = topology.arcs.map(arc => {
+        let x = 0;
+        let y = 0;
+        return arc.map(([dx, dy]) => {
+          x += dx;
+          y += dy;
+          return [x * sx + tx, y * sy + ty];
+        });
+      });
+
+      const stitchRing = (arcIndices) => {
+        const coords = [];
+        for (const idx of arcIndices) {
+          const pts = idx < 0 ? decodedArcs[~idx].slice().reverse() : decodedArcs[idx];
+          for (let i = coords.length > 0 ? 1 : 0; i < pts.length; i++) {
+            coords.push(pts[i]);
+          }
+        }
+        return coords;
+      };
+
+      const features = [];
+      for (const geom of (obj.geometries || [])) {
+        if (geom.type === 'Polygon') {
+          features.push({ id: geom.id, properties: geom.properties || {}, geometry: { type: 'Polygon', coordinates: geom.arcs.map(stitchRing) } });
+        } else if (geom.type === 'MultiPolygon') {
+          features.push({ id: geom.id, properties: geom.properties || {}, geometry: { type: 'MultiPolygon', coordinates: geom.arcs.map(poly => poly.map(stitchRing)) } });
+        }
+      }
+      return features;
+    }
+
+    function featuresToSvgMarkup(features) {
+      let markup = '';
+      for (const feat of features) {
+        const idStr = String(feat.id ?? '').toUpperCase();
+        const nameStr = String(feat.properties?.name ?? feat.properties?.NAME ?? '').toLowerCase();
+        if (idStr === '010' || idStr === '10' || idStr === 'ATA' || nameStr.includes('antarctica')) {
+          continue;
+        }
+        const geom = feat.geometry;
+        if (!geom || !geom.coordinates) continue;
+
+        let d = '';
+        if (geom.type === 'Polygon') {
+          for (const ring of geom.coordinates) {
+            d += ringToSvgPath(ring);
+          }
+        } else if (geom.type === 'MultiPolygon') {
+          for (const poly of geom.coordinates) {
+            for (const ring of poly) {
+              d += ringToSvgPath(ring);
+            }
+          }
+        }
+
+        if (d) {
+          markup += `<path d="${d}" fill="#F4F1EA" stroke="#94A3B8" stroke-width="0.65" stroke-linejoin="round" />`;
+        }
+      }
+      return markup;
+    }
+
+    // Camada 2: Upgrade silencioso em segundo plano para fronteiras de todos os países
+    async function upgradeWorldMapInBackground() {
+      if (state.detailedWorldSvg || state.detailedWorldLoading) return;
+      state.detailedWorldLoading = true;
+
+      const sources = [
+        { type: 'geojson', url: 'https://cdn.jsdelivr.net/gh/holtzy/D3-graph-gallery@master/DATA/world.geojson' },
+        { type: 'geojson', url: 'https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json' },
+        { type: 'topojson', url: 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json' }
+      ];
+
+      for (const src of sources) {
+        try {
+          const res = await fetch(src.url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const features = src.type === 'topojson'
+            ? decodeTopoJsonCountries(data)
+            : (data.features || []);
+
+          const svgMarkup = featuresToSvgMarkup(features);
+          if (svgMarkup && svgMarkup.length > 5000) {
+            state.detailedWorldSvg = svgMarkup;
+            const landLayer = document.getElementById('world-land-layer');
+            if (landLayer) {
+              landLayer.innerHTML = svgMarkup;
+            }
+            break;
+          }
+        } catch (_silentErr) {
+          // Falha silenciosa: mantém a Camada 1 embutida sem exibir erro
+        }
+      }
+
+      state.detailedWorldLoading = false;
+    }
+
+    // =========================================================================
+    // 4. UTILITÁRIOS (NORMALIZAÇÃO, TOASTS, MODAIS, CLIPBOARD)
+    // =========================================================================
+    function normalizeText(str) {
+      return (str || '')
+        .toString()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function escapeHtml(str) {
+      return (str || '').toString()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-navy-900 text-white border-gold-500/60',
+        success: 'bg-emerald-700 text-white border-emerald-400/60',
+        warning: 'bg-amber-600 text-white border-amber-300/60',
+        error: 'bg-red-700 text-white border-red-400/60',
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center gap-2.5 animate-fade-up ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3600);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-modal-cancel');
+      const okBtn = document.getElementById('confirm-modal-ok');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function copyToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast('Link copiado para a área de transferência!', 'success');
+        } else {
+          showToast('Não foi possível copiar automaticamente.', 'warning');
+        }
+      } catch (_e) {
+        showToast('Erro ao copiar link.', 'error');
+      }
+    }
+
+    function getGuestLink(sessionId) {
+      const base = (state.customBaseUrl || window.location.href.split('#')[0]).trim();
+      return `${base}#palpite?session=${encodeURIComponent(sessionId)}`;
+    }
+
+    function getSessionById(id) {
+      return state.sessions.find(s => s.id === id) || null;
+    }
+
+    function getGuessesForSession(sessionId) {
+      return state.guesses
+        .filter(g => g.sessionId === sessionId)
+        .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    }
+
+    function fireCelebrationConfetti() {
+      if (typeof confetti !== 'function') return;
+      const colors = ['#D4AF37', '#F59E0B', '#0F172A', '#FFFFFF', '#3B82F6'];
+      confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 }, colors });
+      setTimeout(() => {
+        confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0 }, colors });
+        confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1 }, colors });
+      }, 300);
+    }
+
+    // =========================================================================
+    // 5. COMPONENTE DE AUTOCOMPLETE PESQUISÁVEL (138 MISSÕES)
+    // =========================================================================
+    function createMissionAutocomplete(containerEl, { placeholder, initialValue = '', onSelect, excludeMission = null }) {
+      let selectedValue = initialValue;
+      let isOpen = false;
+
+      containerEl.innerHTML = `
+        <div class="relative">
+          <div class="relative flex items-center">
+            <input
+              type="text"
+              autocomplete="off"
+              placeholder="${escapeHtml(placeholder)}"
+              value="${escapeHtml(initialValue)}"
+              class="ac-input w-full pl-4 pr-10 py-3 rounded-xl border border-slate-300 bg-white text-navy-900 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition shadow-sm"
+            />
+            <button type="button" class="ac-clear hidden absolute right-3 text-slate-400 hover:text-slate-600 p-1" title="Limpar">✕</button>
+          </div>
+          <div class="ac-dropdown hidden absolute z-50 mt-1.5 w-full bg-white rounded-xl shadow-2xl border border-slate-200 max-h-60 overflow-y-auto"></div>
+        </div>
+      `;
+
+      const input = containerEl.querySelector('.ac-input');
+      const clearBtn = containerEl.querySelector('.ac-clear');
+      const dropdown = containerEl.querySelector('.ac-dropdown');
+
+      function updateClearBtn() {
+        if (input.value.trim().length > 0) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+
+      function renderOptions(query) {
+        const normQuery = normalizeText(query);
+        const filtered = MISSIONS.filter(m => {
+          if (excludeMission && m.name === excludeMission()) return false;
+          if (!normQuery) return true;
+          return normalizeText(m.name).includes(normQuery);
+        });
+
+        if (filtered.length === 0) {
+          dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-slate-500">Nenhuma missão encontrada para "${escapeHtml(query)}".</div>`;
+        } else {
+          dropdown.innerHTML = filtered.map(m => `
+            <button type="button" data-mission="${escapeHtml(m.name)}"
+              class="w-full text-left px-4 py-2.5 text-sm hover:bg-amber-50 hover:text-navy-900 transition border-b border-slate-100 last:border-0 flex items-center justify-between ${m.name === selectedValue ? 'bg-amber-50/80 font-semibold text-navy-900' : 'text-slate-700'}">
+              <span>${escapeHtml(m.name)}</span>
+              ${m.name === selectedValue ? '<span class="text-gold-600 text-xs font-bold">✓</span>' : ''}
+            </button>
+          `).join('');
+        }
+        dropdown.classList.remove('hidden');
+        isOpen = true;
+      }
+
+      input.addEventListener('focus', () => renderOptions(input.value));
+      input.addEventListener('input', () => {
+        selectedValue = '';
+        if (onSelect) onSelect('');
+        updateClearBtn();
+        renderOptions(input.value);
+      });
+
+      clearBtn.addEventListener('click', () => {
+        input.value = '';
+        selectedValue = '';
+        if (onSelect) onSelect('');
+        updateClearBtn();
+        input.focus();
+        renderOptions('');
+      });
+
+      dropdown.addEventListener('mousedown', (e) => {
+        const btn = e.target.closest('button[data-mission]');
+        if (!btn) return;
+        e.preventDefault();
+        selectedValue = btn.getAttribute('data-mission');
+        input.value = selectedValue;
+        updateClearBtn();
+        dropdown.classList.add('hidden');
+        isOpen = false;
+        if (onSelect) onSelect(selectedValue);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (isOpen && !containerEl.contains(e.target)) {
+          dropdown.classList.add('hidden');
+          isOpen = false;
+        }
+      });
+
+      updateClearBtn();
+
+      return {
+        getValue: () => selectedValue,
+        setValue: (val) => {
+          selectedValue = val || '';
+          input.value = selectedValue;
+          updateClearBtn();
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. OPERAÇÕES FIRESTORE (RESPEITANDO AS 3 REGRAS OBRIGATÓRIAS)
+    // =========================================================================
+    async function createSession(coupleName, eventTitle) {
+      if (!currentUser || !db) return null;
+      const sessionsRef = collection(db, 'artifacts', appId, 'public', 'data', 'mission_sessions');
+      const docRef = await addDoc(sessionsRef, {
+        coupleName: coupleName.trim(),
+        eventTitle: (eventTitle || '').trim(),
+        officialMission: null,
+        createdAtMs: Date.now(),
+        createdAt: serverTimestamp(),
+        createdBy: currentUser.uid
+      });
+      return docRef.id;
+    }
+
+    async function deleteSessionAndGuesses(sessionId) {
+      if (!currentUser || !db) return;
+      const relatedGuesses = getGuessesForSession(sessionId);
+      for (const g of relatedGuesses) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mission_guesses', g.id));
+      }
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mission_sessions', sessionId));
+    }
+
+    async function setOfficialMission(sessionId, missionName) {
+      if (!currentUser || !db) return;
+      const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mission_sessions', sessionId);
+      await updateDoc(ref, {
+        officialMission: missionName || null,
+        revealedAtMs: missionName ? Date.now() : null
+      });
+    }
+
+    async function submitGuess(sessionId, guestName, guess1, guess2) {
+      if (!currentUser || !db) return;
+      const guessesRef = collection(db, 'artifacts', appId, 'public', 'data', 'mission_guesses');
+      await addDoc(guessesRef, {
+        sessionId,
+        guestName: guestName.trim(),
+        guess1,
+        guess2,
+        createdAtMs: Date.now(),
+        createdAt: serverTimestamp(),
+        uid: currentUser.uid
+      });
+    }
+
+    async function deleteGuess(guessId) {
+      if (!currentUser || !db) return;
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mission_guesses', guessId));
+    }
+
+    async function clearSessionGuesses(sessionId) {
+      if (!currentUser || !db) return;
+      const related = getGuessesForSession(sessionId);
+      for (const g of related) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mission_guesses', g.id));
+      }
+    }
+
+    // =========================================================================
+    // 7. ROTEAMENTO POR HASH
+    // =========================================================================
+    function parseHash() {
+      const raw = (window.location.hash || '#admin').slice(1);
+      const [pathPart, queryPart] = raw.split('?');
+      const route = ['admin', 'qrcode', 'palpite', 'mapa'].includes(pathPart) ? pathPart : 'admin';
+      const params = new URLSearchParams(queryPart || '');
+      const sessionId = params.get('session') || null;
+      return { route, sessionId };
+    }
+
+    function navigate(route, sessionId = null) {
+      const hash = sessionId ? `#${route}?session=${encodeURIComponent(sessionId)}` : `#${route}`;
+      if (window.location.hash !== hash) {
+        window.location.hash = hash;
+      } else {
+        handleRouteChange();
+      }
+    }
+
+    function updateNavbarLinks() {
+      const activeSession = state.routeSessionId || state.selectedSessionId || (state.sessions[0]?.id || null);
+      const q = activeSession ? `?session=${encodeURIComponent(activeSession)}` : '';
+      document.getElementById('nav-admin').href = '#admin';
+      document.getElementById('nav-qrcode').href = `#qrcode${q}`;
+      document.getElementById('nav-palpite').href = `#palpite${q}`;
+      document.getElementById('nav-mapa').href = `#mapa${q}`;
+
+      ['admin', 'qrcode', 'palpite', 'mapa'].forEach(r => {
+        const el = document.getElementById(`nav-${r}`);
+        if (!el) return;
+        if (state.route === r) {
+          el.classList.add('bg-gold-500', 'text-navy-900', 'font-bold');
+          el.classList.remove('text-slate-200', 'hover:bg-navy-800');
+        } else {
+          el.classList.remove('bg-gold-500', 'text-navy-900', 'font-bold');
+          el.classList.add('text-slate-200', 'hover:bg-navy-800');
+        }
+      });
+    }
+
+    function cleanupMapIfLeaving() {
+      if (state.route !== 'mapa') {
+        state.mapRenderedSessionId = null;
+        state.activePopoverMission = null;
+        state.highlightedMission = null;
+        if (state.highlightTimer) {
+          clearTimeout(state.highlightTimer);
+          state.highlightTimer = null;
+        }
+      }
+    }
+
+    function handleRouteChange() {
+      const { route, sessionId } = parseHash();
+      state.route = route;
+      state.routeSessionId = sessionId;
+      if (sessionId) {
+        state.selectedSessionId = sessionId;
+      } else if (!state.selectedSessionId && state.sessions.length > 0) {
+        state.selectedSessionId = state.sessions[0].id;
+      }
+
+      cleanupMapIfLeaving();
+      updateNavbarLinks();
+      renderCurrentRoute();
+    }
+
+    // =========================================================================
+    // 8. RENDERIZAÇÃO DAS 4 PÁGINAS PRINCIPAIS
+    // =========================================================================
+    function renderCurrentRoute() {
+      const navbar = document.getElementById('top-navbar');
+      if (document.fullscreenElement) {
+        navbar.classList.add('hidden');
+      } else {
+        navbar.classList.remove('hidden');
+      }
+
+      if (state.route === 'admin') renderAdminPage();
+      else if (state.route === 'qrcode') renderQrPage();
+      else if (state.route === 'palpite') renderGuessPage();
+      else if (state.route === 'mapa') renderMapPage();
+    }
+
+    // -------------------------------------------------------------------------
+    // PÁGINA 1: PAINEL DE ADMIN (#admin)
+    // -------------------------------------------------------------------------
+    function renderAdminPage() {
+      const root = document.getElementById('app-root');
+      const sortedSessions = [...state.sessions].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+      if (!state.selectedSessionId && sortedSessions.length > 0) {
+        state.selectedSessionId = sortedSessions[0].id;
+      }
+      const activeSession = getSessionById(state.selectedSessionId);
+      const sessionGuesses = activeSession ? getGuessesForSession(activeSession.id) : [];
+
+      root.innerHTML = `
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
+          <!-- Cabeçalho -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-navy-900 text-gold-400 mb-2">
+                Painel Administrativo
+              </span>
+              <h1 class="font-serif text-3xl sm:text-4xl font-bold text-navy-900">Abertura de Chamado Missionário</h1>
+              <p class="text-slate-600 mt-1 text-sm sm:text-base">Crie sessões para diferentes eventos, gere o QR Code e acompanhe os palpites ao vivo no Mapa Mundi.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-500 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Sincronização em tempo real ativa</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Coluna Esquerda: Nova Sessão + Lista de Sessões -->
+            <div class="lg:col-span-5 space-y-6">
+              <!-- Card Iniciar Nova Sessão -->
+              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold text-navy-900 flex items-center gap-2 mb-4">
+                  <span class="w-7 h-7 rounded-lg bg-gold-500/20 text-gold-600 flex items-center justify-center text-sm font-extrabold">+</span>
+                  Iniciar Nova Sessão
+                </h2>
+                <form id="create-session-form" class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nome do Casal *</label>
+                    <input id="input-couple-name" type="text" required placeholder="Ex.: Presidente & Síster Silva ou João & Maria"
+                      class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold-500 text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Título do Evento (opcional)</label>
+                    <input id="input-event-title" type="text" placeholder="Ex.: Abertura de Chamado — Ala Central"
+                      class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold-500 text-sm" />
+                  </div>
+                  <button type="submit" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <span>Criar Sessão e Gerar QR Code</span>
+                  </button>
+                </form>
+              </div>
+
+              <!-- Lista de Sessões Criadas -->
+              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-4">
+                  <h2 class="text-lg font-bold text-navy-900">Sessões Criadas (${sortedSessions.length})</h2>
+                </div>
+                ${sortedSessions.length === 0 ? `
+                  <div class="text-center py-8 text-slate-500 text-sm bg-cream rounded-xl border border-dashed border-slate-300">
+                    Nenhuma sessão criada ainda.<br/>Crie a primeira sessão acima para começar!
+                  </div>
+                ` : `
+                  <div class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                    ${sortedSessions.map(s => {
+                      const count = getGuessesForSession(s.id).length;
+                      const isSelected = activeSession && activeSession.id === s.id;
+                      return `
+                        <div data-select-session="${s.id}" class="cursor-pointer p-4 rounded-xl border transition flex items-center justify-between gap-3 ${isSelected ? 'bg-navy-900 text-white border-navy-900 shadow-md' : 'bg-cream hover:bg-slate-100 border-slate-200 text-navy-900'}">
+                          <div class="min-w-0">
+                            <p class="font-bold text-sm truncate">${escapeHtml(s.coupleName)}</p>
+                            ${s.eventTitle ? `<p class="text-xs truncate ${isSelected ? 'text-slate-300' : 'text-slate-500'}">${escapeHtml(s.eventTitle)}</p>` : ''}
+                            <div class="flex items-center gap-2 mt-1.5 text-[11px]">
+                              <span class="px-2 py-0.5 rounded-full font-semibold ${isSelected ? 'bg-gold-500 text-navy-900' : 'bg-navy-900/10 text-navy-800'}">${count} ${count === 1 ? 'convidado' : 'convidados'}</span>
+                              ${s.officialMission ? `<span class="px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 ${isSelected ? 'text-emerald-300' : 'text-emerald-700'}">Revelado ✓</span>` : ''}
+                            </div>
+                          </div>
+                          <button type="button" data-delete-session="${s.id}" title="Excluir sessão"
+                            class="shrink-0 p-2 rounded-lg transition ${isSelected ? 'text-slate-300 hover:bg-red-500/20 hover:text-red-300' : 'text-slate-400 hover:bg-red-50 hover:text-red-600'}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                          </button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+
+            <!-- Coluna Direita: Detalhes da Sessão Selecionada -->
+            <div class="lg:col-span-7 space-y-6">
+              ${!activeSession ? `
+                <div class="bg-white rounded-2xl p-12 text-center border border-slate-200 shadow-sm">
+                  <p class="font-serif text-xl font-bold text-navy-900 mb-2">Selecione ou crie uma sessão</p>
+                  <p class="text-slate-500 text-sm">Assim que uma sessão estiver ativa, você poderá abrir o QR Code, o Mapa Mundi ao vivo e revelar a missão oficial.</p>
+                </div>
+              ` : `
+                <!-- Ações Rápidas da Sessão -->
+                <div class="bg-navy-900 text-white rounded-2xl p-6 shadow-lg border border-gold-500/30">
+                  <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+                    <div>
+                      <p class="text-xs font-bold uppercase tracking-widest text-gold-400">Sessão Ativa</p>
+                      <h2 class="font-serif text-2xl sm:text-3xl font-bold mt-0.5">${escapeHtml(activeSession.coupleName)}</h2>
+                      ${activeSession.eventTitle ? `<p class="text-slate-300 text-sm mt-0.5">${escapeHtml(activeSession.eventTitle)}</p>` : ''}
+                    </div>
+                    <div class="text-right bg-navy-800 px-4 py-2 rounded-xl border border-slate-700">
+                      <p class="text-2xl font-extrabold text-gold-400">${sessionGuesses.length}</p>
+                      <p class="text-[11px] uppercase tracking-wider text-slate-300">Convidados</p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button id="btn-open-qr" class="px-4 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-900 font-bold text-sm transition shadow flex items-center justify-center gap-2">
+                      <span>Abrir Tela do QR Code</span>
+                    </button>
+                    <button id="btn-open-map" class="px-4 py-3 rounded-xl bg-white hover:bg-slate-100 text-navy-900 font-bold text-sm transition shadow flex items-center justify-center gap-2">
+                      <span>Abrir Mapa Mundi ao Vivo</span>
+                    </button>
+                    <button id="btn-open-guess" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-sm border border-slate-600 transition">
+                      Abrir Página de Palpites
+                    </button>
+                    <button id="btn-copy-link" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-400 font-semibold text-sm border border-gold-500/40 transition">
+                      Copiar Link dos Convidados
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Revelar Missão Oficial -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border-2 border-gold-500/40">
+                  <div class="flex items-center justify-between gap-3 mb-3">
+                    <div>
+                      <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <span>🎉 Revelar Missão Oficial</span>
+                      </h3>
+                      <p class="text-xs text-slate-500">Ao confirmar, o Mapa Mundi ao vivo destaca a missão oficial em dourado, solta confetes e exibe quem acertou!</p>
+                    </div>
+                  </div>
+
+                  ${activeSession.officialMission ? `
+                    <div class="mb-4 p-4 rounded-xl bg-amber-50 border border-gold-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-gold-600">Missão Oficial Revelada</p>
+                        <p class="font-bold text-navy-900 text-base">${escapeHtml(activeSession.officialMission)}</p>
+                      </div>
+                      <button id="btn-clear-reveal" class="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold shrink-0 transition">
+                        Limpar Revelação
+                      </button>
+                    </div>
+                  ` : ''}
+
+                  <div class="flex flex-col sm:flex-row gap-3">
+                    <div id="official-mission-ac" class="flex-1"></div>
+                    <button id="btn-reveal-mission" class="px-5 py-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-600 hover:to-gold-500 text-navy-900 font-bold text-sm shadow transition shrink-0">
+                      Revelar no Mapa
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Lista de Palpites em Tempo Real -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h3 class="text-lg font-bold text-navy-900">Palpites Recebidos (${sessionGuesses.length})</h3>
+                    ${sessionGuesses.length > 0 ? `
+                      <button id="btn-clear-guesses" class="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline">
+                        Limpar todos os palpites
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  ${sessionGuesses.length === 0 ? `
+                    <div class="text-center py-8 text-slate-500 text-sm bg-cream rounded-xl border border-dashed border-slate-300">
+                      Aguardando os primeiros palpites dos convidados...
+                    </div>
+                  ` : `
+                    <div class="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1">
+                      ${sessionGuesses.map(g => {
+                        const hit1 = activeSession.officialMission && g.guess1 === activeSession.officialMission;
+                        const hit2 = activeSession.officialMission && g.guess2 === activeSession.officialMission;
+                        return `
+                          <div class="py-3 flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                              <p class="font-bold text-sm text-navy-900 flex items-center gap-2">
+                                <span>${escapeHtml(g.guestName)}</span>
+                                ${(hit1 || hit2) ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">ACERTOU! 🏆</span>' : ''}
+                              </p>
+                              <div class="mt-1 space-y-0.5 text-xs text-slate-600">
+                                <p><span class="inline-block w-2 h-2 rounded-full bg-gold-500 mr-1.5"></span><strong>1º:</strong> ${escapeHtml(g.guess1)}</p>
+                                <p><span class="inline-block w-2 h-2 rounded-full bg-blue-600 mr-1.5"></span><strong>2º:</strong> ${escapeHtml(g.guess2)}</p>
+                              </div>
+                            </div>
+                            <button type="button" data-delete-guess="${g.id}" class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition" title="Remover palpite">
+                              ✕
+                            </button>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  `}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Eventos do formulário de criação de sessão
+      const form = document.getElementById('create-session-form');
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const coupleName = document.getElementById('input-couple-name').value.trim();
+        const eventTitle = document.getElementById('input-event-title').value.trim();
+        if (!coupleName) return;
+        try {
+          const newId = await createSession(coupleName, eventTitle);
+          state.selectedSessionId = newId;
+          showToast('Sessão criada com sucesso!', 'success');
+          navigate('qrcode', newId);
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao criar sessão.', 'error');
+        }
+      });
+
+      // Selecionar sessão
+      root.querySelectorAll('[data-select-session]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-delete-session]')) return;
+          state.selectedSessionId = el.getAttribute('data-select-session');
+          updateNavbarLinks();
+          renderAdminPage();
+        });
+      });
+
+      // Excluir sessão
+      root.querySelectorAll('[data-delete-session]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-delete-session');
+          const s = getSessionById(id);
+          showConfirmModal(
+            'Excluir Sessão',
+            `Deseja realmente excluir a sessão "${s?.coupleName || ''}" e todos os seus palpites?`,
+            async () => {
+              await deleteSessionAndGuesses(id);
+              if (state.selectedSessionId === id) state.selectedSessionId = null;
+              showToast('Sessão excluída.', 'info');
+            }
+          );
+        });
+      });
+
+      if (activeSession) {
+        document.getElementById('btn-open-qr')?.addEventListener('click', () => navigate('qrcode', activeSession.id));
+        document.getElementById('btn-open-map')?.addEventListener('click', () => navigate('mapa', activeSession.id));
+        document.getElementById('btn-open-guess')?.addEventListener('click', () => navigate('palpite', activeSession.id));
+        document.getElementById('btn-copy-link')?.addEventListener('click', () => copyToClipboard(getGuestLink(activeSession.id)));
+
+        const acContainer = document.getElementById('official-mission-ac');
+        const officialAc = createMissionAutocomplete(acContainer, {
+          placeholder: 'Pesquise a missão oficial do casal...',
+          initialValue: activeSession.officialMission || ''
+        });
+
+        document.getElementById('btn-reveal-mission')?.addEventListener('click', async () => {
+          const val = officialAc.getValue();
+          if (!val || !MISSION_BY_NAME.has(val)) {
+            showToast('Selecione uma missão válida da lista para revelar.', 'warning');
+            return;
+          }
+          await setOfficialMission(activeSession.id, val);
+          showToast('Missão oficial revelada! 🎉', 'success');
+        });
+
+        document.getElementById('btn-clear-reveal')?.addEventListener('click', async () => {
+          await setOfficialMission(activeSession.id, null);
+          showToast('Revelação removida.', 'info');
+        });
+
+        document.getElementById('btn-clear-guesses')?.addEventListener('click', () => {
+          showConfirmModal(
+            'Limpar Palpites',
+            'Deseja remover todos os palpites desta sessão?',
+            async () => {
+              await clearSessionGuesses(activeSession.id);
+              showToast('Todos os palpites foram removidos.', 'info');
+            }
+          );
+        });
+
+        root.querySelectorAll('[data-delete-guess]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const gId = btn.getAttribute('data-delete-guess');
+            await deleteGuess(gId);
+            showToast('Palpite removido.', 'info');
+          });
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // PÁGINA 2: TELA DO QR CODE PARA PROJEÇÃO (#qrcode?session=ID)
+    // -------------------------------------------------------------------------
+    function renderQrPage() {
+      const root = document.getElementById('app-root');
+      const sessionId = state.routeSessionId || state.selectedSessionId || state.sessions[0]?.id;
+      const session = getSessionById(sessionId);
+
+      if (!session) {
+        root.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <h2 class="font-serif text-2xl font-bold text-navy-900 mb-2">Nenhuma sessão encontrada</h2>
+            <p class="text-slate-600 mb-6">Crie uma sessão no Painel de Admin para gerar o QR Code.</p>
+            <button id="go-admin" class="px-6 py-3 rounded-xl bg-navy-900 text-white font-semibold">Ir para o Painel de Admin</button>
+          </div>
+        `;
+        document.getElementById('go-admin')?.addEventListener('click', () => navigate('admin'));
+        return;
+      }
+
+      const guesses = getGuessesForSession(session.id);
+      const guestUrl = getGuestLink(session.id);
+
+      root.innerHTML = `
+        <div class="flex-1 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden">
+          <div class="absolute inset-0 pointer-events-none opacity-15" style="background-image: radial-gradient(#D4AF37 1px, transparent 1px); background-size: 28px 28px;"></div>
+
+          <div class="relative z-10 max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 gap-8 items-center bg-navy-900/70 backdrop-blur-md p-8 sm:p-10 rounded-3xl border border-gold-500/30 shadow-2xl animate-fade-up">
+            <!-- Texto e Informações -->
+            <div class="md:col-span-7 space-y-5 text-center md:text-left">
+              <span class="inline-block px-3.5 py-1 rounded-full bg-gold-500/20 border border-gold-500/40 text-gold-400 text-xs font-bold uppercase tracking-widest">
+                Abertura de Chamado Missionário
+              </span>
+              <h1 class="font-serif text-4xl sm:text-5xl font-bold leading-tight text-white">
+                ${escapeHtml(session.coupleName)}
+              </h1>
+              ${session.eventTitle ? `<p class="text-slate-300 text-lg">${escapeHtml(session.eventTitle)}</p>` : ''}
+              <p class="text-slate-200 text-base sm:text-lg leading-relaxed">
+                Aponte a câmera do seu celular para o <strong class="text-gold-400">QR Code</strong> e envie seus <strong class="text-gold-400">2 palpites</strong> de missão!
+              </p>
+
+              <!-- Contador ao vivo -->
+              <div class="inline-flex items-center gap-4 bg-navy-800/90 border border-slate-700 px-5 py-3.5 rounded-2xl">
+                <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                <div class="text-left">
+                  <p class="text-2xl font-extrabold text-gold-400 leading-none">${guesses.length}</p>
+                  <p class="text-xs text-slate-300 uppercase tracking-wider mt-0.5">${guesses.length === 1 ? 'Convidado já palpitou' : 'Convidados já palpitaram'}</p>
+                </div>
+              </div>
+
+              <!-- Ações -->
+              <div class="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
+                <button id="qr-go-map" class="px-6 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-900 font-bold text-sm shadow-lg transition">
+                  Ir para o Mapa Mundi ao Vivo →
+                </button>
+                <button id="qr-copy-link" class="px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 font-semibold text-sm transition">
+                  Copiar Link
+                </button>
+                <button id="qr-fullscreen" class="px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-slate-600 font-semibold text-sm transition">
+                  Tela Cheia
+                </button>
+              </div>
+            </div>
+
+            <!-- QR Code Grande -->
+            <div class="md:col-span-5 flex flex-col items-center">
+              <div class="bg-white p-5 rounded-3xl shadow-2xl border-4 border-gold-500/60">
+                <div id="main-qrcode"></div>
+              </div>
+              <p class="mt-3 text-xs text-slate-400 break-all text-center max-w-xs">${escapeHtml(guestUrl)}</p>
+            </div>
+          </div>
+
+          <!-- Ajuste discreto de URL base -->
+          <div class="relative z-10 mt-6 max-w-2xl w-full text-center">
+            <details class="inline-block text-left">
+              <summary class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer select-none">Ajustar URL base do QR Code (se hospedado em outro domínio)</summary>
+              <div class="mt-2 flex gap-2 bg-navy-900/90 p-2 rounded-xl border border-slate-700">
+                <input id="input-base-url" type="text" value="${escapeHtml(state.customBaseUrl)}"
+                  class="px-3 py-1.5 rounded-lg bg-navy-800 text-white text-xs border border-slate-600 w-72 sm:w-96 focus:outline-none focus:border-gold-500" />
+                <button id="btn-save-base-url" class="px-3 py-1.5 rounded-lg bg-gold-500 text-navy-900 text-xs font-bold">Atualizar</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      `;
+
+      const qrContainer = document.getElementById('main-qrcode');
+      if (qrContainer && typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: guestUrl,
+          width: 240,
+          height: 240,
+          colorDark: "#0F172A",
+          colorLight: "#FFFFFF",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+
+      document.getElementById('qr-go-map')?.addEventListener('click', () => navigate('mapa', session.id));
+      document.getElementById('qr-copy-link')?.addEventListener('click', () => copyToClipboard(guestUrl));
+      document.getElementById('qr-fullscreen')?.addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+      document.getElementById('btn-save-base-url')?.addEventListener('click', () => {
+        const val = document.getElementById('input-base-url').value.trim();
+        if (val) {
+          state.customBaseUrl = val.split('#')[0];
+          showToast('URL base atualizada!', 'success');
+          renderQrPage();
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // PÁGINA 3: PALPITES DOS CONVIDADOS (#palpite?session=ID)
+    // -------------------------------------------------------------------------
+    function renderGuessPage(submittedData = null) {
+      const root = document.getElementById('app-root');
+      const sessionId = state.routeSessionId;
+      const session = sessionId ? getSessionById(sessionId) : null;
+
+      if (!session) {
+        const sortedSessions = [...state.sessions].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        root.innerHTML = `
+          <div class="flex-1 flex items-center justify-center p-4 sm:p-8">
+            <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 animate-fade-up">
+              <div class="text-center mb-6">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-gold-600 text-xs font-bold uppercase tracking-wider mb-2">Convidados</span>
+                <h1 class="font-serif text-2xl font-bold text-navy-900">Selecione o Evento</h1>
+                <p class="text-sm text-slate-600 mt-1">Escolha uma abertura de chamado ativa abaixo ou informe o código da sessão.</p>
+              </div>
+
+              ${sortedSessions.length > 0 ? `
+                <div class="space-y-2.5 mb-6">
+                  ${sortedSessions.map(s => `
+                    <button type="button" data-pick-session="${s.id}" class="w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-gold-500 hover:bg-amber-50/50 transition flex items-center justify-between">
+                      <div>
+                        <p class="font-bold text-navy-900">${escapeHtml(s.coupleName)}</p>
+                        ${s.eventTitle ? `<p class="text-xs text-slate-500">${escapeHtml(s.eventTitle)}</p>` : ''}
+                      </div>
+                      <span class="text-gold-600 font-bold">→</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : `
+                <p class="text-center text-sm text-slate-500 mb-6 bg-cream p-4 rounded-xl">Nenhuma sessão ativa encontrada no momento.</p>
+              `}
+
+              <form id="manual-session-form" class="flex gap-2">
+                <input id="manual-session-code" type="text" placeholder="Código da sessão..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-navy-900 text-white text-sm font-semibold">Entrar</button>
+              </form>
+            </div>
+          </div>
+        `;
+
+        root.querySelectorAll('[data-pick-session]').forEach(btn => {
+          btn.addEventListener('click', () => navigate('palpite', btn.getAttribute('data-pick-session')));
+        });
+        document.getElementById('manual-session-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const code = document.getElementById('manual-session-code').value.trim();
+          if (code) navigate('palpite', code);
+        });
+        return;
+      }
+
+      if (submittedData) {
+        root.innerHTML = `
+          <div class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-cream">
+            <div class="max-w-md w-full bg-white rounded-3xl p-7 sm:p-8 shadow-xl border-2 border-gold-500/40 text-center animate-fade-up">
+              <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-4">✓</div>
+              <p class="text-xs font-bold uppercase tracking-widest text-gold-600">Palpites Registrados!</p>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy-900 mt-1 mb-2">Obrigado, ${escapeHtml(submittedData.guestName)}!</h2>
+              <p class="text-sm text-slate-600 mb-6">Seus palpites para <strong>${escapeHtml(session.coupleName)}</strong> já apareceram no Mapa Mundi ao vivo!</p>
+
+              <div class="text-left space-y-3 bg-cream p-4 rounded-2xl border border-slate-200 mb-6">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-gold-600">1º Palpite</span>
+                  <p class="font-semibold text-navy-900 text-sm">${escapeHtml(submittedData.guess1)}</p>
+                </div>
+                <div class="border-t border-slate-200 pt-2.5">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">2º Palpite</span>
+                  <p class="font-semibold text-navy-900 text-sm">${escapeHtml(submittedData.guess2)}</p>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <button id="btn-view-live-map" class="w-full py-3.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow transition">
+                  Ver Mapa Mundi ao Vivo
+                </button>
+                <button id="btn-another-guest" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 font-semibold text-sm transition">
+                  Registrar Outro Convidado
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-view-live-map')?.addEventListener('click', () => navigate('mapa', session.id));
+        document.getElementById('btn-another-guest')?.addEventListener('click', () => renderGuessPage(null));
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-cream">
+          <div class="max-w-lg w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 animate-fade-up">
+            <div class="text-center mb-6">
+              <span class="inline-block px-3 py-1 rounded-full bg-navy-900 text-gold-400 text-[11px] font-bold uppercase tracking-widest mb-2">
+                Abertura de Chamado
+              </span>
+              <h1 class="font-serif text-3xl font-bold text-navy-900">${escapeHtml(session.coupleName)}</h1>
+              ${session.eventTitle ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(session.eventTitle)}</p>` : ''}
+              <p class="text-sm text-slate-600 mt-2">Para onde você acha que eles serão chamados? Escolha <strong>2 missões</strong>!</p>
+            </div>
+
+            <form id="guest-guess-form" class="space-y-5">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Seu Nome *</label>
+                <input id="guest-name-input" type="text" required maxlength="60" placeholder="Ex.: Maria Clara"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-navy-900 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition shadow-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-gold-600 mb-1.5 flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-gold-500 inline-block"></span>
+                  1º Palpite de Missão *
+                </label>
+                <div id="ac-guess-1"></div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1.5 flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
+                  2º Palpite de Missão *
+                </label>
+                <div id="ac-guess-2"></div>
+              </div>
+
+              <button id="submit-guess-btn" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-navy-900 to-navy-800 hover:from-navy-800 hover:to-navy-700 text-white font-bold text-base shadow-lg transition flex items-center justify-center gap-2">
+                <span>Enviar Meus Palpites</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      let guess1Val = '';
+      let guess2Val = '';
+
+      const ac1 = createMissionAutocomplete(document.getElementById('ac-guess-1'), {
+        placeholder: 'Digite para buscar a 1ª missão...',
+        onSelect: (val) => { guess1Val = val; },
+        excludeMission: () => guess2Val
+      });
+
+      const ac2 = createMissionAutocomplete(document.getElementById('ac-guess-2'), {
+        placeholder: 'Digite para buscar a 2ª missão...',
+        onSelect: (val) => { guess2Val = val; },
+        excludeMission: () => guess1Val
+      });
+
+      document.getElementById('guest-guess-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const guestName = document.getElementById('guest-name-input').value.trim();
+        const g1 = ac1.getValue();
+        const g2 = ac2.getValue();
+
+        if (!guestName) {
+          showToast('Por favor, informe o seu nome.', 'warning');
+          return;
+        }
+        if (!g1 || !MISSION_BY_NAME.has(g1)) {
+          showToast('Selecione uma missão válida da lista para o 1º Palpite.', 'warning');
+          return;
+        }
+        if (!g2 || !MISSION_BY_NAME.has(g2)) {
+          showToast('Selecione uma missão válida da lista para o 2º Palpite.', 'warning');
+          return;
+        }
+        if (g1 === g2) {
+          showToast('Escolha duas missões diferentes nos seus palpites!', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('submit-guess-btn');
+        btn.disabled = true;
+        btn.textContent = 'Enviando...';
+
+        try {
+          await submitGuess(session.id, guestName, g1, g2);
+          renderGuessPage({ guestName, guess1: g1, guess2: g2 });
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao enviar palpites. Tente novamente.', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Enviar Meus Palpites';
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // PÁGINA 4: MAPA MUNDI FIXO AO VIVO (#mapa?session=ID)
+    // -------------------------------------------------------------------------
+    function resizeMapStage() {
+      const container = document.getElementById('live-map-container');
+      const stage = document.getElementById('map-stage');
+      if (!container || !stage) return;
+
+      const isFull = !!document.fullscreenElement;
+      container.style.height = isFull ? '100vh' : 'calc(100vh - 3.5rem)';
+
+      const availW = container.clientWidth;
+      const availH = container.clientHeight;
+      if (!availW || !availH) return;
+
+      const targetRatio = MAP_WIDTH / MAP_HEIGHT;
+      let stageW;
+      let stageH;
+      if (availW / availH > targetRatio) {
+        stageH = availH;
+        stageW = stageH * targetRatio;
+      } else {
+        stageW = availW;
+        stageH = stageW / targetRatio;
+      }
+
+      stage.style.width = `${Math.floor(stageW)}px`;
+      stage.style.height = `${Math.floor(stageH)}px`;
+
+      if (state.activePopoverMission) {
+        positionMissionPopover(state.activePopoverMission);
+      }
+    }
+
+    function closeMissionPopover() {
+      state.activePopoverMission = null;
+      const popover = document.getElementById('map-popover');
+      if (popover) popover.classList.add('hidden');
+    }
+
+    function highlightMissionOnMap(missionName) {
+      state.highlightedMission = missionName;
+      if (state.highlightTimer) clearTimeout(state.highlightTimer);
+
+      document.querySelectorAll('.mission-pin.pin-highlight').forEach(el => {
+        el.classList.remove('pin-highlight');
+      });
+
+      const targetPin = Array.from(document.querySelectorAll('.mission-pin')).find(
+        el => el.getAttribute('data-mission-pin') === missionName
+      );
+      if (targetPin) {
+        void targetPin.offsetWidth;
+        targetPin.classList.add('pin-highlight');
+      }
+
+      state.highlightTimer = setTimeout(() => {
+        state.highlightedMission = null;
+        if (targetPin) targetPin.classList.remove('pin-highlight');
+      }, 3600);
+    }
+
+    function positionMissionPopover(missionName) {
+      const container = document.getElementById('live-map-container');
+      const popover = document.getElementById('map-popover');
+      if (!container || !popover || popover.classList.contains('hidden')) return;
+
+      const pinEl = Array.from(document.querySelectorAll('.mission-pin')).find(
+        el => el.getAttribute('data-mission-pin') === missionName
+      );
+      if (!pinEl) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const pinRect = pinEl.getBoundingClientRect();
+      const popW = popover.offsetWidth || 272;
+      const popH = popover.offsetHeight || 168;
+      const margin = 12;
+
+      const pinCenterX = (pinRect.left - containerRect.left) + (pinRect.width / 2);
+      const pinCenterY = (pinRect.top - containerRect.top) + (pinRect.height / 2);
+
+      let left = pinCenterX - (popW / 2);
+      left = Math.max(margin, Math.min(left, containerRect.width - popW - margin));
+
+      let top = pinCenterY - popH - 20;
+      if (top < margin) {
+        top = pinCenterY + 20;
+      }
+      top = Math.max(margin, Math.min(top, containerRect.height - popH - margin));
+
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+    }
+
+    function openMissionPopover(missionName) {
+      const group = state.currentMissionGroups.get(missionName);
+      const popover = document.getElementById('map-popover');
+      if (!group || !popover) {
+        closeMissionPopover();
+        return;
+      }
+
+      state.activePopoverMission = missionName;
+      highlightMissionOnMap(missionName);
+
+      const { mission, entries } = group;
+      popover.innerHTML = `
+        <div class="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-slate-200">
+          <div class="min-w-0">
+            <p class="font-bold text-navy-900 text-xs sm:text-sm leading-snug">${escapeHtml(mission.name)}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">${entries.length} ${entries.length === 1 ? 'palpite registrado' : 'palpites registrados'}</p>
+          </div>
+          <button type="button" id="close-popover-btn" class="shrink-0 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs flex items-center justify-center transition" aria-label="Fechar">✕</button>
+        </div>
+        <ul class="space-y-1.5 max-h-44 overflow-y-auto pr-1 text-xs">
+          ${entries.map(e => `
+            <li class="flex items-center justify-between gap-2 py-0.5">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${e.order === 1 ? 'bg-gold-500' : 'bg-blue-600'}"></span>
+                <strong class="text-navy-900 truncate">${escapeHtml(e.guestName)}</strong>
+              </span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${e.order === 1 ? 'bg-amber-100 text-gold-600' : 'bg-blue-100 text-blue-700'}">${e.order}º palpite</span>
+            </li>
+          `).join('')}
+        </ul>
+      `;
+
+      popover.classList.remove('hidden');
+      positionMissionPopover(missionName);
+
+      document.getElementById('close-popover-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeMissionPopover();
+      });
+    }
+
+    function renderMapPage() {
+      const root = document.getElementById('app-root');
+      const sessionId = state.routeSessionId || state.selectedSessionId || state.sessions[0]?.id;
+      const session = getSessionById(sessionId);
+
+      if (!session) {
+        root.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <h2 class="font-serif text-2xl font-bold text-navy-900 mb-2">Nenhuma sessão ativa</h2>
+            <p class="text-slate-600 mb-6">Crie uma sessão no Painel de Admin para visualizar o Mapa Mundi ao vivo.</p>
+            <button id="map-go-admin" class="px-6 py-3 rounded-xl bg-navy-900 text-white font-semibold">Ir para o Admin</button>
+          </div>
+        `;
+        document.getElementById('map-go-admin')?.addEventListener('click', () => navigate('admin'));
+        return;
+      }
+
+      // Se o palco do mapa já está montado para esta sessão, apenas atualiza marcadores e ranking
+      if (
+        state.mapRenderedSessionId === session.id &&
+        document.getElementById('live-map-container')?.dataset.sessionId === session.id
+      ) {
+        updateMapData(session);
+        return;
+      }
+
+      state.mapRenderedSessionId = session.id;
+      state.activePopoverMission = null;
+      state.lastRevealedMission = null;
+
+      const initialLandMarkup = state.detailedWorldSvg || OFFLINE_WORLD_SVG;
+
+      root.innerHTML = `
+        <div id="live-map-container" data-session-id="${session.id}" class="ocean-backdrop relative flex-1 w-full h-[calc(100vh-3.5rem)] overflow-hidden flex items-center justify-center ${state.showLabels ? '' : 'labels-hidden'}">
+          <!-- Palco Fixo 1200x620 do Mapa Mundi Vetorial (sempre carregado em 0ms) -->
+          <div id="map-stage" class="relative shrink-0 select-none">
+            <svg id="world-svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" class="w-full h-full block" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="ocean-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#D9EBF7" />
+                  <stop offset="100%" stop-color="#CBE3F4" />
+                </linearGradient>
+              </defs>
+              <rect width="${MAP_WIDTH}" height="${MAP_HEIGHT}" fill="url(#ocean-grad)" />
+              <g id="world-graticule">${GRATICULE_SVG}</g>
+              <g id="world-land-layer" style="filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.08));">${initialLandMarkup}</g>
+            </svg>
+            <!-- Camada HTML sobreposta com exatamente o mesmo tamanho do SVG -->
+            <div id="pins-layer" class="absolute inset-0 pointer-events-none"></div>
+          </div>
+
+          <!-- Popover Flutuante de Detalhes da Missão -->
+          <div id="map-popover" class="hidden absolute z-[550] w-64 sm:w-72 bg-white/98 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-gold-500/50 animate-fade-up"></div>
+
+          <!-- Cabeçalho Flutuante Superior Esquerdo -->
+          <div class="absolute top-4 left-4 z-[500] max-w-[calc(100%-2rem)] sm:max-w-md pointer-events-auto">
+            <div class="bg-navy-900/90 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-xl border border-gold-500/40">
+              <div class="flex items-center gap-3">
+                <div class="min-w-0">
+                  <p class="text-[10px] font-bold uppercase tracking-widest text-gold-400">Mapa de Palpites ao Vivo</p>
+                  <h1 class="font-serif text-lg sm:text-xl font-bold truncate">${escapeHtml(session.coupleName)}</h1>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 pl-2 border-l border-slate-700">
+                  <div class="text-center px-2">
+                    <p id="map-stat-guests" class="text-lg font-extrabold text-gold-400 leading-none">0</p>
+                    <p class="text-[9px] uppercase text-slate-300">Convidados</p>
+                  </div>
+                  <div class="text-center px-2">
+                    <p id="map-stat-guesses" class="text-lg font-extrabold text-white leading-none">0</p>
+                    <p class="text-[9px] uppercase text-slate-300">Palpites</p>
+                  </div>
+                </div>
+              </div>
+              <!-- Legenda -->
+              <div class="flex items-center gap-4 mt-2 pt-2 border-t border-slate-700/80 text-[11px] text-slate-300">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gold-500 border border-white"></span>1º Palpite</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 border border-white"></span>2º Palpite</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controles Flutuantes Inferiores Esquerdos -->
+          <div class="absolute bottom-5 left-4 z-[500] flex flex-wrap items-center gap-2 pointer-events-auto">
+            <button id="btn-toggle-labels" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
+              ${state.showLabels ? 'Ocultar Nomes' : 'Mostrar Nomes'}
+            </button>
+            <button id="btn-map-fullscreen" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
+              Tela Cheia
+            </button>
+            <button id="btn-map-qr" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-900 text-xs font-bold shadow-lg transition flex items-center gap-1.5">
+              <span>QR Code</span>
+            </button>
+          </div>
+
+          <!-- Botão Recolher/Abrir Painel Lateral Direito -->
+          <button id="btn-toggle-sidebar" class="absolute top-4 right-4 z-[510] px-3.5 py-2 rounded-xl bg-navy-900/90 hover:bg-navy-900 text-white text-xs font-bold shadow-lg border border-gold-500/40 transition">
+            ${state.sidebarOpen ? 'Ocultar Painel' : 'Ranking & Lista'}
+          </button>
+
+          <!-- Painel Lateral Recolhível -->
+          <aside id="map-sidebar" class="absolute top-16 right-4 bottom-16 w-72 sm:w-80 z-[500] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden transition-transform duration-300 ${state.sidebarOpen ? 'translate-x-0' : 'translate-x-[120%]'}">
+            <div class="p-4 border-b border-slate-200 bg-navy-900 text-white">
+              <h2 class="text-xs font-bold uppercase tracking-widest text-gold-400">Missões Mais Palpitadas</h2>
+            </div>
+            <div id="sidebar-top-missions" class="p-3 space-y-1.5 overflow-y-auto max-h-48 border-b border-slate-200 bg-cream/60"></div>
+
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-slate-50">
+              <h2 class="text-xs font-bold uppercase tracking-widest text-navy-800">Últimos Convidados</h2>
+            </div>
+            <div id="sidebar-recent-guests" class="p-3 space-y-2 overflow-y-auto flex-1"></div>
+          </aside>
+
+          <!-- Card Celebrativo de Revelação Oficial -->
+          <div id="official-reveal-banner" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-[520] max-w-lg w-[calc(100%-2rem)] bg-navy-900/95 backdrop-blur-md text-white p-5 rounded-3xl shadow-2xl border-2 border-gold-500 text-center animate-fade-up">
+            <p class="text-xs font-bold uppercase tracking-widest text-gold-400 mb-1">🎉 Chamado Oficial Revelado! 🎉</p>
+            <h2 id="reveal-mission-title" class="font-serif text-xl sm:text-2xl font-bold text-white mb-2"></h2>
+            <div id="reveal-winners-list" class="text-sm text-amber-200"></div>
+          </div>
+        </div>
+      `;
+
+      resizeMapStage();
+
+      // Eventos dos botões do mapa
+      document.getElementById('btn-toggle-labels')?.addEventListener('click', () => {
+        state.showLabels = !state.showLabels;
+        const container = document.getElementById('live-map-container');
+        const btn = document.getElementById('btn-toggle-labels');
+        container.classList.toggle('labels-hidden', !state.showLabels);
+        btn.textContent = state.showLabels ? 'Ocultar Nomes' : 'Mostrar Nomes';
+      });
+
+      document.getElementById('btn-map-fullscreen')?.addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+
+      document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
+        state.sidebarOpen = !state.sidebarOpen;
+        const sb = document.getElementById('map-sidebar');
+        const btn = document.getElementById('btn-toggle-sidebar');
+        sb.classList.toggle('translate-x-0', state.sidebarOpen);
+        sb.classList.toggle('translate-x-[120%]', !state.sidebarOpen);
+        btn.textContent = state.sidebarOpen ? 'Ocultar Painel' : 'Ranking & Lista';
+      });
+
+      document.getElementById('btn-map-qr')?.addEventListener('click', () => {
+        const modal = document.getElementById('map-qr-modal');
+        document.getElementById('map-qr-couple').textContent = session.coupleName;
+        const qrBox = document.getElementById('map-qr-container');
+        qrBox.innerHTML = '';
+        const link = getGuestLink(session.id);
+        new QRCode(qrBox, {
+          text: link,
+          width: 200,
+          height: 200,
+          colorDark: "#0F172A",
+          colorLight: "#FFFFFF"
+        });
+        document.getElementById('map-qr-copy-btn').onclick = () => copyToClipboard(link);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      document.getElementById('close-map-qr-modal')?.addEventListener('click', () => {
+        const modal = document.getElementById('map-qr-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      document.getElementById('live-map-container')?.addEventListener('click', (e) => {
+        if (
+          e.target.closest('#map-popover') ||
+          e.target.closest('.mission-pin') ||
+          e.target.closest('[data-select-mission]')
+        ) {
+          return;
+        }
+        closeMissionPopover();
+      });
+
+      // Renderiza imediatamente os marcadores e dispara upgrade silencioso das fronteiras
+      updateMapData(session);
+      upgradeWorldMapInBackground();
+    }
+
+    function updateMapData(session) {
+      const pinsLayer = document.getElementById('pins-layer');
+      if (!pinsLayer) return;
+
+      const guesses = getGuessesForSession(session.id);
+
+      const statGuests = document.getElementById('map-stat-guests');
+      const statGuesses = document.getElementById('map-stat-guesses');
+      if (statGuests) statGuests.textContent = guesses.length;
+      if (statGuesses) statGuesses.textContent = guesses.length * 2;
+
+      // Agrupar palpites por missão
+      const missionGroups = new Map();
+      for (const g of guesses) {
+        [
+          { missionName: g.guess1, order: 1 },
+          { missionName: g.guess2, order: 2 }
+        ].forEach(({ missionName, order }) => {
+          const m = MISSION_BY_NAME.get(missionName);
+          if (!m) return;
+          if (!missionGroups.has(m.name)) {
+            missionGroups.set(m.name, { mission: m, entries: [] });
+          }
+          missionGroups.get(m.name).entries.push({ guestName: g.guestName, order });
+        });
+      }
+      state.currentMissionGroups = missionGroups;
+
+      // Renderiza bolinhas proporcionais posicionadas por porcentagem exata
+      let pinsHtml = '';
+
+      missionGroups.forEach(({ mission, entries }) => {
+        const [x, y] = project(mission.lat, mission.lng);
+        const leftPct = (x / MAP_WIDTH) * 100;
+        const topPct = (y / MAP_HEIGHT) * 100;
+
+        const count = entries.length;
+        const size = Math.min(25, Math.round(11 + Math.sqrt(count - 1) * 4));
+
+        const hasFirst = entries.some(e => e.order === 1);
+        const hasSecond = entries.some(e => e.order === 2);
+        const dotClass = hasFirst && hasSecond ? 'dot-both' : (hasFirst ? 'dot-first' : 'dot-second');
+
+        const uniqueNames = [...new Set(entries.map(e => e.guestName))];
+        let labelText = uniqueNames.slice(0, 2).join(', ');
+        if (uniqueNames.length > 2) {
+          labelText += ` +${uniqueNames.length - 2}`;
+        }
+
+        const isHighlighted = state.highlightedMission === mission.name;
+        const countFontSize = Math.max(8, Math.round(size * 0.54));
+
+        pinsHtml += `
+          <div
+            class="mission-pin ${isHighlighted ? 'pin-highlight' : ''}"
+            data-mission-pin="${escapeHtml(mission.name)}"
+            style="left: ${leftPct.toFixed(4)}%; top: ${topPct.toFixed(4)}%; z-index: ${isHighlighted ? 90 : (10 + Math.min(count, 50))};"
+          >
+            <div class="guest-label">${escapeHtml(labelText)}</div>
+            <button
+              type="button"
+              class="mission-dot ${dotClass}"
+              style="width: ${size}px; height: ${size}px;"
+              aria-label="${escapeHtml(mission.name)} (${count} ${count === 1 ? 'palpite' : 'palpites'})"
+            >
+              ${count >= 2 ? `<span class="mission-dot-count" style="font-size: ${countFontSize}px;">${count}</span>` : ''}
+            </button>
+          </div>
+        `;
+      });
+
+      // Destaque de Revelação Oficial
+      const banner = document.getElementById('official-reveal-banner');
+      if (session.officialMission && MISSION_BY_NAME.has(session.officialMission)) {
+        const official = MISSION_BY_NAME.get(session.officialMission);
+        const winners = guesses.filter(g => g.guess1 === official.name || g.guess2 === official.name);
+        const [ox, oy] = project(official.lat, official.lng);
+        const leftPct = (ox / MAP_WIDTH) * 100;
+        const topPct = (oy / MAP_HEIGHT) * 100;
+
+        pinsHtml += `
+          <div class="official-pin" style="left: ${leftPct.toFixed(4)}%; top: ${topPct.toFixed(4)}%;">
+            <div class="official-label">⭐ ${escapeHtml(official.name)}</div>
+            <div class="mission-official-dot"></div>
+          </div>
+        `;
+
+        if (banner) {
+          document.getElementById('reveal-mission-title').textContent = official.name;
+          const winnersEl = document.getElementById('reveal-winners-list');
+          if (winners.length > 0) {
+            winnersEl.innerHTML = `<span class="font-bold text-white">🏆 Acertaram o palpite:</span> ${winners.map(w => escapeHtml(w.guestName)).join(', ')}`;
+          } else {
+            winnersEl.innerHTML = `<span class="text-slate-300">Foi uma grande surpresa! Ninguém havia palpitado nesta missão.</span>`;
+          }
+          banner.classList.remove('hidden');
+        }
+
+        if (state.lastRevealedMission !== official.name) {
+          state.lastRevealedMission = official.name;
+          fireCelebrationConfetti();
+        }
+      } else {
+        state.lastRevealedMission = null;
+        if (banner) banner.classList.add('hidden');
+      }
+
+      pinsLayer.innerHTML = pinsHtml;
+
+      // Eventos de clique nas bolinhas
+      pinsLayer.querySelectorAll('.mission-pin').forEach(pinEl => {
+        pinEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const mName = pinEl.getAttribute('data-mission-pin');
+          if (mName) openMissionPopover(mName);
+        });
+      });
+
+      if (state.activePopoverMission) {
+        if (missionGroups.has(state.activePopoverMission)) {
+          openMissionPopover(state.activePopoverMission);
+        } else {
+          closeMissionPopover();
+        }
+      }
+
+      // Atualizar Painel Lateral: Top Missões
+      const topMissionsEl = document.getElementById('sidebar-top-missions');
+      if (topMissionsEl) {
+        const ranked = [...missionGroups.values()]
+          .sort((a, b) => b.entries.length - a.entries.length)
+          .slice(0, 8);
+
+        if (ranked.length === 0) {
+          topMissionsEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Nenhum palpite ainda.</p>`;
+        } else {
+          topMissionsEl.innerHTML = ranked.map(item => `
+            <button type="button" data-select-mission="${escapeHtml(item.mission.name)}"
+              class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 transition flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-navy-900 truncate">${escapeHtml(item.mission.name.replace(/^Missão\s+/i, ''))}</span>
+              <span class="shrink-0 px-2 py-0.5 rounded-full bg-navy-900 text-gold-400 text-[10px] font-bold">${item.entries.length}</span>
+            </button>
+          `).join('');
+        }
+      }
+
+      // Atualizar Painel Lateral: Últimos Convidados
+      const recentEl = document.getElementById('sidebar-recent-guests');
+      if (recentEl) {
+        if (guesses.length === 0) {
+          recentEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Aguardando convidados...</p>`;
+        } else {
+          recentEl.innerHTML = guesses.map(g => `
+            <div class="p-2.5 rounded-xl bg-cream border border-slate-200/80 space-y-1">
+              <p class="text-xs font-bold text-navy-900">${escapeHtml(g.guestName)}</p>
+              <button type="button" data-select-mission="${escapeHtml(g.guess1)}"
+                class="w-full text-left text-[11px] text-slate-600 hover:text-navy-900 truncate block transition">
+                <span class="text-gold-600 font-bold">1º</span> ${escapeHtml(g.guess1.replace(/^Missão\s+/i, ''))}
+              </button>
+              <button type="button" data-select-mission="${escapeHtml(g.guess2)}"
+                class="w-full text-left text-[11px] text-slate-600 hover:text-navy-900 truncate block transition">
+                <span class="text-blue-600 font-bold">2º</span> ${escapeHtml(g.guess2.replace(/^Missão\s+/i, ''))}
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Clique em itens do painel lateral pulsa o pino e abre o popover
+      document.querySelectorAll('[data-select-mission]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const mName = btn.getAttribute('data-select-mission');
+          if (mName) openMissionPopover(mName);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. INICIALIZAÇÃO E LISTENERS EM TEMPO REAL
+    // =========================================================================
+    async function initApp() {
+      try {
+        if (!firebaseConfig) {
+          throw new Error('Configuração do Firebase não encontrada.');
+        }
+
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // REGRA 3: Autenticar ANTES de registrar qualquer listener no Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        // Listener em tempo real: Sessões (REGRA 1 e 2)
+        const sessionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'mission_sessions');
+        onSnapshot(
+          sessionsCol,
+          (snapshot) => {
+            state.sessions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            updateNavbarLinks();
+            if (state.route === 'mapa' && state.mapRenderedSessionId) {
+              const s = getSessionById(state.routeSessionId || state.selectedSessionId);
+              if (s) updateMapData(s);
+            } else {
+              renderCurrentRoute();
+            }
+          },
+          (error) => {
+            console.error('Erro no listener de sessões:', error);
+            showToast('Erro ao sincronizar sessões.', 'error');
+          }
+        );
+
+        // Listener em tempo real: Palpites (REGRA 1 e 2)
+        const guessesCol = collection(db, 'artifacts', appId, 'public', 'data', 'mission_guesses');
+        onSnapshot(
+          guessesCol,
+          (snapshot) => {
+            const newGuesses = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+            if (state.initialGuessesLoaded && state.route === 'mapa') {
+              const activeId = state.routeSessionId || state.selectedSessionId;
+              newGuesses.forEach(g => {
+                if (!state.knownGuessIds.has(g.id) && g.sessionId === activeId) {
+                  showToast(`Novo palpite de ${g.guestName}!`, 'info');
+                }
+              });
+            }
+
+            state.knownGuessIds = new Set(newGuesses.map(g => g.id));
+            state.initialGuessesLoaded = true;
+            state.guesses = newGuesses;
+
+            if (state.route === 'mapa' && state.mapRenderedSessionId) {
+              const s = getSessionById(state.routeSessionId || state.selectedSessionId);
+              if (s) updateMapData(s);
+            } else if (state.route === 'admin' || state.route === 'qrcode') {
+              renderCurrentRoute();
+            }
+          },
+          (error) => {
+            console.error('Erro no listener de palpites:', error);
+            showToast('Erro ao sincronizar palpites.', 'error');
+          }
+        );
+
+        window.addEventListener('hashchange', handleRouteChange);
+        window.addEventListener('resize', resizeMapStage);
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeMissionPopover();
+        });
+        document.addEventListener('fullscreenchange', () => {
+          const navbar = document.getElementById('top-navbar');
+          if (document.fullscreenElement) navbar.classList.add('hidden');
+          else navbar.classList.remove('hidden');
+          setTimeout(resizeMapStage, 120);
+        });
+
+        // Pré-carrega o mapa detalhado em segundo plano de forma silenciosa
+        upgradeWorldMapInBackground();
+
+        handleRouteChange();
+      } catch (err) {
+        console.error('Erro ao inicializar aplicação:', err);
+        document.getElementById('app-root').innerHTML = `
+          <div class="flex-1 flex items-center justify-center p-8 text-center">
+            <div class="max-w-md bg-white p-6 rounded-2xl shadow border border-red-200">
+              <h2 class="font-bold text-red-700 text-lg mb-2">Erro de Conexão</h2>
+              <p class="text-sm text-slate-600">${escapeHtml(err.message || 'Não foi possível conectar ao serviço em tempo real.')}</p>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>
