@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
   <title>Abertura de Chamado Missionário — Mapa de Palpites ao Vivo</title>
 
   <!-- Fontes Inter & Playfair Display -->
@@ -53,6 +54,22 @@
       background-color: #FAF9F6;
       color: #0F172A;
       font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Oculta scrollbar mantendo rolagem fluida em barras horizontais no mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Respeito à área segura (notch / barra de gestos iOS e Android) */
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     }
 
     /* Fundo oceânico suave para o palco do mapa fixo */
@@ -60,17 +77,30 @@
       background: linear-gradient(180deg, #D9EBF7 0%, #C5DFF2 100%);
     }
 
-    /* Palco proporcional 1600x840 do mapa vetorial fixo */
+    /* Palco 100% fluido para maximizar o tamanho real do mapa em qualquer tela */
     #map-stage {
-      aspect-ratio: 1600 / 840;
-      max-width: 100%;
-      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #world-svg {
+      touch-action: manipulation;
+    }
+    #world-svg.is-zoomed {
+      cursor: grab;
+      touch-action: none;
+    }
+    #world-svg.is-panning {
+      cursor: grabbing;
     }
 
     /* Halo branco suave nos rótulos cartográficos para leitura perfeita em telão */
     .map-label-halo {
       paint-order: stroke;
-      stroke: rgba(255, 255, 255, 0.88);
+      stroke: rgba(255, 255, 255, 0.92);
       stroke-linejoin: round;
       stroke-linecap: round;
       user-select: none;
@@ -80,27 +110,27 @@
     .country-label-text {
       font-family: 'Inter', sans-serif;
       font-weight: 700;
-      fill: #334155;
+      fill: #1E293B;
       letter-spacing: 0.04em;
-      transition: opacity 0.28s ease;
+      transition: opacity 0.25s ease;
     }
 
     .br-uf-label,
     .br-full-label {
       font-family: 'Inter', sans-serif;
       font-weight: 700;
-      fill: #475569;
-      transition: opacity 0.28s ease;
+      fill: #334155;
+      transition: opacity 0.25s ease;
     }
 
     .br-cap-group {
-      transition: opacity 0.28s ease;
+      transition: opacity 0.25s ease;
       pointer-events: none;
     }
 
     .br-cap-text {
       font-family: 'Inter', sans-serif;
-      font-weight: 600;
+      font-weight: 700;
       fill: #0F172A;
     }
 
@@ -118,7 +148,7 @@
       transition: filter 0.2s ease;
     }
     .svg-pin-group:hover .svg-pin-dot {
-      filter: brightness(1.08) drop-shadow(0 3px 5px rgba(15, 23, 42, 0.45));
+      filter: brightness(1.08) drop-shadow(0 4px 6px rgba(15, 23, 42, 0.45));
     }
 
     .svg-guest-label {
@@ -138,8 +168,8 @@
 
     @keyframes svgPinPulse {
       0% { transform: scale(1); opacity: 0.9; }
-      75% { transform: scale(2.4); opacity: 0; }
-      100% { transform: scale(2.4); opacity: 0; }
+      75% { transform: scale(2.35); opacity: 0; }
+      100% { transform: scale(2.35); opacity: 0; }
     }
 
     /* Pulso dourado contínuo para a Missão Oficial Revelada */
@@ -151,8 +181,8 @@
 
     @keyframes svgOfficialPulse {
       0% { transform: scale(1); opacity: 0.92; }
-      75% { transform: scale(2.8); opacity: 0; }
-      100% { transform: scale(2.8); opacity: 0; }
+      75% { transform: scale(2.7); opacity: 0; }
+      100% { transform: scale(2.7); opacity: 0; }
     }
 
     /* Scrollbar discreta */
@@ -171,38 +201,50 @@
       background: rgba(100, 116, 139, 0.6);
     }
 
-    /* Animação suave de entrada */
+    /* Animações suaves */
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-up {
-      animation: fadeSlideUp 0.32s ease-out forwards;
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    @keyframes slideUpSheet {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-sheet-up {
+      animation: slideUpSheet 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
-<body class="bg-cream text-navy-900 min-h-screen flex flex-col overflow-x-hidden">
+<body class="bg-cream text-navy-900 min-h-[100dvh] flex flex-col overflow-x-hidden antialiased">
 
-  <!-- Barra de Navegação Superior (oculta automaticamente em modo tela cheia) -->
+  <!-- Barra de Navegação Superior -->
   <header id="top-navbar" class="bg-navy-900 text-white border-b border-gold-500/30 sticky top-0 z-40 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
-      <a href="#admin" class="flex items-center gap-2.5 group shrink-0">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-900 font-bold shadow">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2 sm:gap-3">
+      <a href="#admin" class="flex items-center gap-2 sm:gap-2.5 group shrink-0 min-h-[40px] touch-manipulation">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-900 font-bold shadow shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
           </svg>
         </div>
         <div class="leading-tight">
-          <span class="font-serif font-bold text-sm sm:text-base tracking-wide text-white group-hover:text-gold-400 transition">Chamado Missionário</span>
+          <span class="font-serif font-bold text-sm sm:text-base tracking-wide text-white group-hover:text-gold-400 transition block truncate max-w-[140px] sm:max-w-none">Chamado Missionário</span>
           <span class="hidden sm:block text-[10px] uppercase tracking-widest text-gold-400/90">Abertura ao Vivo</span>
         </div>
       </a>
 
-      <nav class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium overflow-x-auto">
-        <a id="nav-admin" href="#admin" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">Admin</a>
-        <a id="nav-qrcode" href="#qrcode" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">QR Code</a>
-        <a id="nav-palpite" href="#palpite" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">Palpites</a>
-        <a id="nav-mapa" href="#mapa" class="px-3 py-1.5 rounded-lg transition hover:bg-navy-800 whitespace-nowrap">Mapa ao Vivo</a>
+      <nav class="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium overflow-x-auto no-scrollbar py-1">
+        <a id="nav-admin" href="#admin" class="px-2.5 sm:px-3 py-2 rounded-lg transition hover:bg-navy-800 whitespace-nowrap touch-manipulation">Admin</a>
+        <a id="nav-qrcode" href="#qrcode" class="px-2.5 sm:px-3 py-2 rounded-lg transition hover:bg-navy-800 whitespace-nowrap touch-manipulation">
+          <span class="sm:hidden">QR</span><span class="hidden sm:inline">QR Code</span>
+        </a>
+        <a id="nav-palpite" href="#palpite" class="px-2.5 sm:px-3 py-2 rounded-lg transition hover:bg-navy-800 whitespace-nowrap touch-manipulation">Palpites</a>
+        <a id="nav-mapa" href="#mapa" class="px-2.5 sm:px-3 py-2 rounded-lg transition hover:bg-navy-800 whitespace-nowrap touch-manipulation">
+          <span class="sm:hidden">Mapa</span><span class="hidden sm:inline">Mapa ao Vivo</span>
+        </a>
       </nav>
     </div>
   </header>
@@ -216,7 +258,7 @@
   </main>
 
   <!-- Container de Toasts -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed top-16 sm:top-auto sm:bottom-5 inset-x-3 sm:inset-x-auto sm:right-5 z-[9999] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none"></div>
 
   <!-- Modal de Confirmação Customizado (substitui confirm/alert) -->
   <div id="confirm-modal" class="fixed inset-0 z-[10000] hidden items-center justify-center bg-navy-950/70 backdrop-blur-sm p-4">
@@ -424,11 +466,11 @@
           measurementId: "G-VJQCCMNH43"
         };
 
-    // Dimensões fixas do mapa vetorial (projeção Equiretangular pura)
+    // Dimensões otimizadas do mapa vetorial (recorte 76°N a 56°S amplia continentes na tela)
     const MAP_WIDTH = 1600;
-    const MAP_HEIGHT = 840;
-    const LAT_MAX = 84;
-    const LAT_MIN = -62;
+    const MAP_HEIGHT = 760;
+    const LAT_MAX = 76;
+    const LAT_MIN = -56;
 
     // Estado global reativo em memória
     const state = {
@@ -455,571 +497,16 @@
       knownGuessIds: new Set(),
       initialGuessesLoaded: false,
       lastRevealedMission: null,
-      sidebarOpen: true,
+      sidebarOpen: window.innerWidth >= 1024,
+      isPanning: false,
+      panPointerId: null,
+      panStartClient: null,
+      panStartViewBox: null,
+      panMoved: false,
     };
 
     // =========================================================================
-    // 3. MOTOR DE MAPA MUNDI VETORIAL FIXO (1600x840) + BRASIL 27 UFs & CAPITAIS
-    // =========================================================================
-
-    // Projeção Equiretangular pura: lon [-180..180] -> [0..1600], lat [84..-62] -> [0..840]
-    function project(lat, lng) {
-      const x = ((lng + 180) / 360) * MAP_WIDTH;
-      const y = ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * MAP_HEIGHT;
-      return [x, y];
-    }
-
-    // Camada Base Offline 1: Polígonos limpos dos continentes e grandes ilhas (carregamento em 0ms)
-    const OFFLINE_LAND_POLYGONS = [
-      // América do Norte + América Central
-      [
-        [-168, 65.5], [-164, 68.5], [-156.5, 71.2], [-141, 69.8], [-128, 70.5], [-115, 68.5],
-        [-98, 68.5], [-85, 69.5], [-82, 65], [-92, 62.5], [-94, 58.5], [-85, 55.5], [-79, 51.5],
-        [-78, 56], [-77, 62], [-66, 60], [-61, 55.5], [-55.5, 52], [-60, 49.5], [-66, 48.5],
-        [-60, 46], [-65, 43.5], [-68, 44.5], [-70, 42], [-74, 40.5], [-75.5, 36], [-81, 31],
-        [-80, 25.5], [-82.5, 27], [-84.5, 30], [-90, 29.2], [-97, 26.5], [-97.5, 22], [-95, 18.5],
-        [-91, 18.5], [-90, 21.3], [-87, 21.4], [-88.3, 16], [-83.5, 15.5], [-83.2, 10.5],
-        [-80, 9.2], [-77.5, 8.5], [-79.5, 7.5], [-83, 8.5], [-86, 10.8], [-89, 13.5],
-        [-93, 15.2], [-97, 15.8], [-104.5, 19], [-106, 23], [-110, 27.5], [-114.5, 31.5],
-        [-112.5, 28], [-110, 23], [-112, 24.5], [-115.5, 28], [-117.2, 32.6], [-120.5, 34.5],
-        [-122.5, 38], [-124.5, 42.5], [-124.5, 48.3], [-128, 51.5], [-132, 55.5], [-139, 59.5],
-        [-149, 60.5], [-154, 57.5], [-162, 55], [-158, 58.5], [-165, 60.5], [-166, 63], [-168, 65.5]
-      ],
-      // Ilha de Baffin (Canadá Ártico)
-      [[-84, 72.5], [-74, 73.2], [-66, 69], [-62, 66], [-66, 62.5], [-73, 64], [-78, 66], [-84, 70], [-84, 72.5]],
-      // Terra Nova
-      [[-59, 47.5], [-56, 51.5], [-53, 49], [-53, 46.8], [-59, 47.5]],
-      // Groenlândia
-      [
-        [-52, 60], [-43, 60], [-37, 65.5], [-22, 70.5], [-18, 76.5], [-22, 81.5],
-        [-45, 81.5], [-62, 80.5], [-72, 77], [-60, 74.5], [-54, 70], [-53, 65], [-52, 60]
-      ],
-      // Islândia
-      [[-24, 64], [-22, 66], [-14, 66.2], [-13.8, 64.2], [-19, 63.4], [-24, 64]],
-      // Cuba, Hispaniola, Jamaica
-      [[-84.8, 22], [-82, 23.2], [-77, 21.5], [-74.2, 20.1], [-77.5, 20], [-82, 22.3], [-84.8, 22]],
-      [[-74.3, 18.4], [-72.5, 19.8], [-68.4, 18.6], [-69.5, 17.8], [-74.3, 18.4]],
-      [[-78.3, 18.2], [-76.2, 18.0], [-76.5, 17.7], [-78.2, 17.9], [-78.3, 18.2]],
-      // América do Sul
-      [
-        [-77.8, 8.5], [-75.5, 10.8], [-71.5, 12.2], [-66.5, 10.6], [-61.5, 10.2], [-58, 6.8],
-        [-52, 4.5], [-49.5, 0], [-44, -2.5], [-38.5, -3.7], [-34.8, -6.5], [-35.2, -9.5],
-        [-38.5, -13], [-39.5, -18.5], [-41, -22.8], [-46, -24], [-48.5, -27], [-53, -33.8],
-        [-57.5, -35.5], [-57.5, -38.5], [-63, -40.8], [-65, -43.5], [-67.5, -47.5], [-68.5, -52.5],
-        [-66, -54.8], [-70, -55.3], [-74, -52.5], [-75.2, -46], [-73.5, -39], [-71.6, -33],
-        [-71.2, -26], [-70.5, -18.5], [-76, -14.2], [-81.3, -4.7], [-80, -1], [-78, 3.5], [-77.8, 8.5]
-      ],
-      // Grã-Bretanha e Irlanda
-      [[-5.5, 50.1], [-4.8, 53.5], [-5.6, 57.5], [-3, 58.6], [-1.8, 57.5], [-1.5, 55], [1.7, 52.5], [1.3, 51], [-3, 50.5], [-5.5, 50.1]],
-      [[-10.2, 51.8], [-9.8, 54.3], [-6.2, 55.2], [-6, 52.2], [-10.2, 51.8]],
-      // Europa + Ásia Continental
-      [
-        [-9.3, 37], [-9.2, 42.5], [-2, 43.4], [-4.6, 48.4], [2, 51], [6, 53.3], [8.5, 54.2],
-        [8.5, 57.5], [10.6, 57.7], [11.5, 55.3], [10.5, 54.5], [14, 54], [19, 54.5], [21.5, 57.5],
-        [24.5, 59.5], [28.5, 60.2], [21.5, 61.5], [25, 65.5], [20, 63.5], [18, 59.2], [13.5, 55.5],
-        [11.5, 58.5], [10.5, 59.8], [5.5, 58.6], [5.2, 62], [11, 65.5], [17, 68.5], [25, 71],
-        [31, 69.5], [40, 67], [44, 66.5], [58, 69.5], [68, 72.5], [82, 73.5], [104, 77.2],
-        [124, 73.5], [142, 72.5], [162, 70], [178, 66.5], [179.5, 65.5], [173, 61.5], [162, 59.5],
-        [157, 51.5], [156, 56.5], [160, 61.5], [150, 59.5], [138, 55], [141, 52], [136, 45.5],
-        [131, 42.5], [129, 35.2], [126.2, 34.8], [126.5, 38], [124, 39.8], [121.5, 40.8],
-        [118, 39], [122.5, 37], [120, 34.5], [122, 31], [120.5, 27], [117, 23.5], [113.5, 22],
-        [108.5, 21.5], [106, 19], [109.2, 13], [105, 8.8], [103, 10.8], [100.5, 13.5],
-        [100.5, 8.5], [103.8, 1.3], [100.5, 4.5], [98.5, 9], [97, 16.5], [94, 16.5],
-        [92, 21.5], [88.5, 22], [85, 19.5], [80.3, 13], [77.5, 8.1], [74.5, 14.5],
-        [72.5, 21.5], [68.5, 23.5], [66.5, 25], [60, 25.3], [56.5, 26.8], [51, 29.8],
-        [48.5, 29.8], [51.5, 25], [56.3, 25.5], [59.5, 22.5], [54, 17], [43.5, 12.6],
-        [40, 20], [34.8, 28], [32.5, 30.2], [35.2, 32], [36, 36.8], [29, 36.5], [26.5, 39.5],
-        [29, 41.2], [35, 42], [41.5, 41.5], [39, 44.5], [33.5, 45.2], [30, 46.2], [28.5, 42],
-        [25, 40.8], [23.5, 37.2], [20.5, 39.5], [16.5, 43.5], [13.6, 45.6], [12.5, 44],
-        [16.2, 41.2], [18.4, 40], [16, 38], [13.5, 41], [9.2, 44.4], [5.5, 43.2],
-        [3, 42.3], [-0.5, 38.2], [-5.5, 36], [-9.3, 37]
-      ],
-      // Sicília e Sardenha
-      [[12.5, 37.8], [15.5, 38.2], [15.1, 36.7], [12.5, 37.8]],
-      [[8.4, 41.1], [9.7, 41.1], [9.5, 39], [8.3, 39.1], [8.4, 41.1]],
-      // África
-      [
-        [-5.8, 35.8], [10.8, 37], [11.5, 33], [20, 32.5], [25, 31.6], [32.3, 31.3],
-        [34.5, 28], [37.5, 21.5], [43.2, 12.5], [51.3, 11.8], [49, 6.5], [41.5, -1.5],
-        [39.5, -7], [40.5, -14.5], [35.5, -19.5], [32.8, -26], [28, -32.8], [20, -34.8],
-        [18.3, -34], [15.2, -26.5], [12.2, -17], [13.2, -8.5], [11.5, -4], [9.2, 1],
-        [9.2, 4.2], [5.5, 4.3], [1, 6], [-4, 5.2], [-8, 4.5], [-13.5, 9], [-16.8, 12.5],
-        [-17.4, 14.8], [-16.5, 20.8], [-13.5, 27.5], [-9.5, 31], [-5.8, 35.8]
-      ],
-      // Madagascar e Sri Lanka
-      [[49.3, -12], [50.3, -15.5], [47, -25], [44, -25.2], [44.2, -20], [46.8, -15.5], [49.3, -12]],
-      [[80, 9.8], [81.8, 7.5], [80.6, 5.9], [79.8, 7.2], [80, 9.8]],
-      // Japão, Taiwan e Filipinas
-      [[130, 31.2], [131.5, 33.8], [135.5, 34.5], [139.8, 35.2], [140.8, 36.5], [141.6, 40.5], [140, 41.2], [138.5, 37.5], [135, 35.8], [131, 34.2], [129.8, 33], [130, 31.2]],
-      [[140.2, 41.8], [141.8, 45.4], [145.5, 43.3], [143.2, 42], [140.2, 41.8]],
-      [[121.5, 25.3], [121.8, 23.5], [120.8, 21.9], [120.1, 23], [121.5, 25.3]],
-      [[120.5, 18.5], [122.4, 18.2], [122.6, 15.5], [124, 13.2], [121, 13.8], [119.9, 16.2], [120.5, 18.5]],
-      [[122.2, 11.4], [124.2, 11.4], [123.3, 9.3], [121.9, 10.6], [122.2, 11.4]],
-      [[122, 7], [124.5, 8.8], [126.4, 9.2], [126.2, 6.2], [124.8, 5.6], [123.5, 7.2], [122, 7]],
-      // Indonésia e Nova Guiné
-      [[95.3, 5.5], [98.5, 3.6], [103.5, -0.5], [105.8, -5.8], [103.5, -5.2], [99.8, -1], [95.3, 5.5]],
-      [[105.5, -6.1], [110.5, -6.7], [114.4, -7.8], [114.2, -8.7], [108.5, -7.8], [105.5, -6.8], [105.5, -6.1]],
-      [[109, 1.5], [115.5, 5.2], [118.8, 5.5], [118, 1], [116, -3.5], [111.5, -3.4], [109, 1.5]],
-      [[119, -0.5], [125, 1.5], [122.5, -2], [122.5, -5], [119.3, -5.5], [119, -0.5]],
-      [[131, -1.5], [135.5, -2.5], [141, -2.6], [147, -6.5], [150.5, -10.3], [146.5, -9.3], [141, -8.8], [137.5, -5], [132.5, -3.5], [131, -1.5]],
-      // Austrália, Tasmânia e Nova Zelândia
-      [
-        [114, -22], [122, -18], [129, -14.8], [136.5, -12.2], [136.5, -15.5], [141, -16],
-        [142.5, -10.8], [146, -18], [153.5, -28], [150, -37.5], [144, -38.5], [138.5, -35],
-        [131, -31.8], [122, -34], [115, -34.3], [113.5, -26.5], [114, -22]
-      ],
-      [[144.8, -40.8], [148.3, -41.2], [147.2, -43.5], [145.3, -42.6], [144.8, -40.8]],
-      [[173, -34.5], [178.5, -37.7], [175.3, -41.4], [173.8, -39.2], [173, -34.5]],
-      [[172.8, -40.7], [174.2, -41.8], [170.5, -45.9], [166.5, -46.2], [169, -43.5], [172.8, -40.7]]
-    ];
-
-    // Camada Base Offline 2: Polígonos aproximados dos 27 estados do Brasil (exibição imediata em 0ms)
-    const OFFLINE_BRAZIL_STATES = [
-      // RR - Roraima
-      [[-64.5, 4.2], [-60.2, 5.2], [-59.0, 2.0], [-59.8, -1.2], [-62.0, -1.0], [-64.2, 1.5], [-64.5, 4.2]],
-      // AP - Amapá
-      [[-54.6, 2.2], [-51.6, 4.3], [-49.9, 1.2], [-51.4, -1.1], [-53.8, -0.3], [-54.6, 2.2]],
-      // AM - Amazonas
-      [[-73.7, -7.2], [-70.0, -4.2], [-67.0, 2.0], [-64.5, 1.5], [-62.0, -1.0], [-59.8, -1.2], [-56.2, -2.2], [-58.2, -9.2], [-63.5, -8.5], [-66.5, -9.5], [-70.5, -8.0], [-73.7, -7.2]],
-      // AC - Acre
-      [[-73.9, -7.5], [-70.5, -8.0], [-66.7, -9.8], [-68.8, -11.1], [-70.8, -10.5], [-73.8, -8.9], [-73.9, -7.5]],
-      // RO - Rondônia
-      [[-66.7, -9.8], [-63.5, -8.5], [-60.0, -9.5], [-60.1, -13.5], [-63.5, -12.8], [-65.5, -11.0], [-66.7, -9.8]],
-      // PA - Pará
-      [[-59.0, 2.0], [-54.6, 2.2], [-53.8, -0.3], [-51.4, -1.1], [-48.5, -0.5], [-46.1, -1.1], [-48.6, -5.5], [-50.5, -9.8], [-58.2, -9.2], [-56.2, -2.2], [-59.8, -1.2], [-59.0, 2.0]],
-      // TO - Tocantins
-      [[-48.6, -5.5], [-47.4, -5.8], [-46.1, -10.2], [-46.5, -13.4], [-49.8, -13.0], [-50.5, -9.8], [-48.6, -5.5]],
-      // MA - Maranhão
-      [[-46.1, -1.1], [-42.0, -2.8], [-43.0, -5.5], [-45.5, -8.8], [-46.1, -10.2], [-47.4, -5.8], [-48.6, -5.5], [-46.1, -1.1]],
-      // PI - Piauí
-      [[-42.0, -2.8], [-41.2, -3.0], [-40.5, -7.0], [-42.5, -10.5], [-45.9, -10.8], [-45.5, -8.8], [-43.0, -5.5], [-42.0, -2.8]],
-      // CE - Ceará
-      [[-41.2, -3.0], [-37.3, -4.8], [-38.5, -7.6], [-40.5, -7.0], [-41.2, -3.0]],
-      // RN - Rio Grande do Norte
-      [[-37.3, -4.8], [-35.2, -5.2], [-35.0, -6.4], [-38.3, -6.5], [-37.3, -4.8]],
-      // PB - Paraíba
-      [[-38.3, -6.5], [-35.0, -6.4], [-34.8, -7.6], [-38.5, -7.6], [-38.3, -6.5]],
-      // PE - Pernambuco
-      [[-40.5, -7.0], [-38.5, -7.6], [-34.8, -7.6], [-35.1, -8.9], [-38.2, -9.4], [-41.2, -9.2], [-40.5, -7.0]],
-      // AL - Alagoas
-      [[-38.2, -9.4], [-35.1, -8.9], [-36.3, -10.4], [-38.2, -9.4]],
-      // SE - Sergipe
-      [[-38.2, -9.4], [-36.3, -10.4], [-37.4, -11.5], [-38.1, -10.8], [-38.2, -9.4]],
-      // BA - Bahia
-      [[-45.9, -10.8], [-42.5, -10.5], [-41.2, -9.2], [-38.2, -9.4], [-38.1, -10.8], [-37.4, -11.5], [-38.5, -13.0], [-39.2, -18.2], [-41.8, -16.0], [-44.5, -15.0], [-46.5, -13.4], [-45.9, -10.8]],
-      // MT - Mato Grosso
-      [[-60.1, -9.5], [-58.2, -9.2], [-50.5, -9.8], [-51.5, -15.5], [-53.2, -17.9], [-57.8, -17.5], [-60.3, -16.2], [-60.1, -9.5]],
-      // GO - Goiás
-      [[-51.5, -15.5], [-49.8, -13.0], [-46.5, -13.4], [-46.9, -16.5], [-48.0, -18.5], [-51.0, -19.4], [-53.2, -17.9], [-51.5, -15.5]],
-      // DF - Distrito Federal
-      [[-48.2, -15.5], [-47.4, -15.5], [-47.4, -16.1], [-48.2, -16.1], [-48.2, -15.5]],
-      // MS - Mato Grosso do Sul
-      [[-57.8, -17.5], [-53.2, -17.9], [-51.0, -19.4], [-52.1, -22.5], [-54.4, -24.1], [-57.8, -22.1], [-57.8, -17.5]],
-      // MG - Minas Gerais
-      [[-51.0, -19.4], [-48.0, -18.5], [-46.9, -16.5], [-46.5, -13.4], [-44.5, -15.0], [-41.8, -16.0], [-40.8, -18.0], [-41.8, -21.0], [-44.2, -22.6], [-46.5, -22.8], [-47.5, -20.1], [-51.0, -19.4]],
-      // ES - Espírito Santo
-      [[-40.8, -18.0], [-39.7, -18.3], [-40.9, -21.3], [-41.8, -21.0], [-40.8, -18.0]],
-      // RJ - Rio de Janeiro
-      [[-44.7, -22.5], [-41.8, -21.0], [-40.9, -21.3], [-41.9, -22.9], [-44.7, -23.3], [-44.7, -22.5]],
-      // SP - São Paulo
-      [[-52.1, -22.5], [-51.0, -19.4], [-47.5, -20.1], [-46.5, -22.8], [-44.2, -22.6], [-44.7, -23.3], [-48.0, -25.2], [-49.8, -24.0], [-52.1, -22.5]],
-      // PR - Paraná
-      [[-54.4, -24.1], [-52.1, -22.5], [-49.8, -24.0], [-48.0, -25.2], [-48.6, -26.0], [-51.0, -26.3], [-54.6, -25.6], [-54.4, -24.1]],
-      // SC - Santa Catarina
-      [[-53.8, -26.2], [-51.0, -26.3], [-48.6, -26.0], [-48.5, -28.0], [-49.7, -29.3], [-53.8, -27.2], [-53.8, -26.2]],
-      // RS - Rio Grande do Sul
-      [[-53.8, -27.2], [-49.7, -29.3], [-50.5, -31.2], [-53.4, -33.7], [-57.6, -30.2], [-53.8, -27.2]]
-    ];
-
-    // Todos os 27 estados do Brasil (26 estados + DF) com siglas, nomes completos e 27 capitais
-    const BRAZIL_STATES_DATA = [
-      { uf: "AC", name: "Acre", stateLat: -9.05, stateLng: -70.65, capital: "Rio Branco", capLat: -9.9754, capLng: -67.8249, major: false, capAlign: "start" },
-      { uf: "AL", name: "Alagoas", stateLat: -9.52, stateLng: -36.85, capital: "Maceió", capLat: -9.6658, capLng: -35.7353, major: false, capAlign: "start" },
-      { uf: "AP", name: "Amapá", stateLat: 1.55, stateLng: -51.85, capital: "Macapá", capLat: 0.0349, capLng: -51.0694, major: false, capAlign: "start" },
-      { uf: "AM", name: "Amazonas", stateLat: -4.25, stateLng: -64.80, capital: "Manaus", capLat: -3.1190, capLng: -60.0217, major: true, capAlign: "start" },
-      { uf: "BA", name: "Bahia", stateLat: -12.60, stateLng: -41.95, capital: "Salvador", capLat: -12.9714, capLng: -38.5014, major: true, capAlign: "start" },
-      { uf: "CE", name: "Ceará", stateLat: -5.35, stateLng: -39.45, capital: "Fortaleza", capLat: -3.7319, capLng: -38.5267, major: true, capAlign: "start" },
-      { uf: "DF", name: "Distrito Federal", stateLat: -15.35, stateLng: -47.45, capital: "Brasília", capLat: -15.7939, capLng: -47.8828, major: true, isFederal: true, capAlign: "start" },
-      { uf: "ES", name: "Espírito Santo", stateLat: -19.45, stateLng: -40.65, capital: "Vitória", capLat: -20.3155, capLng: -40.3128, major: false, capAlign: "start" },
-      { uf: "GO", name: "Goiás", stateLat: -15.95, stateLng: -50.10, capital: "Goiânia", capLat: -16.6869, capLng: -49.2648, major: false, capAlign: "end" },
-      { uf: "MA", name: "Maranhão", stateLat: -5.35, stateLng: -45.35, capital: "São Luís", capLat: -2.5307, capLng: -44.3068, major: false, capAlign: "start" },
-      { uf: "MT", name: "Mato Grosso", stateLat: -12.45, stateLng: -55.45, capital: "Cuiabá", capLat: -15.6014, capLng: -56.0979, major: true, capAlign: "end" },
-      { uf: "MS", name: "Mato Grosso do Sul", stateLat: -20.55, stateLng: -54.75, capital: "Campo Grande", capLat: -20.4697, capLng: -54.6201, major: false, capAlign: "start" },
-      { uf: "MG", name: "Minas Gerais", stateLat: -18.25, stateLng: -44.50, capital: "Belo Horizonte", capLat: -19.9167, capLng: -43.9345, major: true, capAlign: "start" },
-      { uf: "PA", name: "Pará", stateLat: -4.40, stateLng: -52.65, capital: "Belém", capLat: -1.4558, capLng: -48.4902, major: true, capAlign: "start" },
-      { uf: "PB", name: "Paraíba", stateLat: -7.12, stateLng: -36.95, capital: "João Pessoa", capLat: -7.1195, capLng: -34.8450, major: false, capAlign: "start" },
-      { uf: "PR", name: "Paraná", stateLat: -24.75, stateLng: -51.75, capital: "Curitiba", capLat: -25.4284, capLng: -49.2733, major: false, capAlign: "start" },
-      { uf: "PE", name: "Pernambuco", stateLat: -8.35, stateLng: -38.10, capital: "Recife", capLat: -8.0476, capLng: -34.8770, major: true, capAlign: "start" },
-      { uf: "PI", name: "Piauí", stateLat: -7.55, stateLng: -42.75, capital: "Teresina", capLat: -5.0892, capLng: -42.8019, major: false, capAlign: "end" },
-      { uf: "RJ", name: "Rio de Janeiro", stateLat: -22.15, stateLng: -42.55, capital: "Rio de Janeiro", capLat: -22.9068, capLng: -43.1729, major: true, capAlign: "start" },
-      { uf: "RN", name: "Rio Grande do Norte", stateLat: -5.85, stateLng: -36.75, capital: "Natal", capLat: -5.7945, capLng: -35.2110, major: false, capAlign: "start" },
-      { uf: "RS", name: "Rio Grande do Sul", stateLat: -29.80, stateLng: -53.55, capital: "Porto Alegre", capLat: -30.0346, capLng: -51.2177, major: true, capAlign: "start" },
-      { uf: "RO", name: "Rondônia", stateLat: -11.00, stateLng: -62.85, capital: "Porto Velho", capLat: -8.7612, capLng: -63.9004, major: false, capAlign: "end" },
-      { uf: "RR", name: "Roraima", stateLat: 1.95, stateLng: -61.45, capital: "Boa Vista", capLat: 2.8235, capLng: -60.6758, major: false, capAlign: "start" },
-      { uf: "SC", name: "Santa Catarina", stateLat: -27.25, stateLng: -50.65, capital: "Florianópolis", capLat: -27.5954, capLng: -48.5480, major: false, capAlign: "start" },
-      { uf: "SP", name: "São Paulo", stateLat: -22.10, stateLng: -48.85, capital: "São Paulo", capLat: -23.5505, capLng: -46.6333, major: true, capAlign: "start" },
-      { uf: "SE", name: "Sergipe", stateLat: -10.55, stateLng: -37.55, capital: "Aracaju", capLat: -10.9472, capLng: -37.0731, major: false, capAlign: "start" },
-      { uf: "TO", name: "Tocantins", stateLat: -9.85, stateLng: -48.25, capital: "Palmas", capLat: -10.1840, capLng: -48.3336, major: false, capAlign: "start" }
-    ];
-
-    // Nomes dos países em português (incluindo todos os países das 138 missões + referências geográficas)
-    const WORLD_COUNTRY_LABELS = [
-      // Tier 1: Países grandes / referência mundial
-      { name: "BRASIL", lat: -10.5, lng: -53.0, tier: 1, isBrazil: true },
-      { name: "ESTADOS UNIDOS", lat: 39.2, lng: -99.5, tier: 1 },
-      { name: "CANADÁ", lat: 57.5, lng: -104.0, tier: 1 },
-      { name: "MÉXICO", lat: 23.6, lng: -102.5, tier: 1 },
-      { name: "ARGENTINA", lat: -36.5, lng: -64.5, tier: 1 },
-      { name: "RÚSSIA", lat: 62.5, lng: 96.0, tier: 1 },
-      { name: "CHINA", lat: 35.8, lng: 103.5, tier: 1 },
-      { name: "ÍNDIA", lat: 22.5, lng: 79.0, tier: 1 },
-      { name: "AUSTRÁLIA", lat: -25.2, lng: 134.5, tier: 1 },
-      { name: "GROENLÂNDIA", lat: 72.5, lng: -42.0, tier: 1 },
-      { name: "ÁFRICA DO SUL", lat: -29.0, lng: 24.5, tier: 1 },
-      { name: "EGITO", lat: 26.8, lng: 30.0, tier: 1 },
-      { name: "ARGÉLIA", lat: 28.0, lng: 2.5, tier: 1 },
-      { name: "ARÁBIA SAUDITA", lat: 24.0, lng: 45.0, tier: 1 },
-      { name: "CAZAQUISTÃO", lat: 48.0, lng: 67.5, tier: 1 },
-
-      // Tier 2: Demais países com missões e referências regionais
-      { name: "CHILE", lat: -31.5, lng: -71.5, tier: 2 },
-      { name: "PERU", lat: -9.8, lng: -75.8, tier: 2 },
-      { name: "COLÔMBIA", lat: 4.0, lng: -73.2, tier: 2 },
-      { name: "BOLÍVIA", lat: -16.8, lng: -64.8, tier: 2 },
-      { name: "PARAGUAI", lat: -23.5, lng: -58.2, tier: 2 },
-      { name: "EQUADOR", lat: -1.5, lng: -78.6, tier: 2 },
-      { name: "VENEZUELA", lat: 7.5, lng: -66.2, tier: 2 },
-      { name: "URUGUAI", lat: -32.8, lng: -55.8, tier: 2 },
-      { name: "PORTUGAL", lat: 39.5, lng: -8.8, tier: 2 },
-      { name: "ESPANHA", lat: 40.3, lng: -3.7, tier: 2 },
-      { name: "FRANÇA", lat: 46.7, lng: 2.4, tier: 2 },
-      { name: "ALEMANHA", lat: 51.2, lng: 10.4, tier: 2 },
-      { name: "INGLATERRA", lat: 52.3, lng: -1.5, tier: 2 },
-      { name: "ESCÓCIA/IRLANDA", lat: 56.8, lng: -5.5, tier: 2 },
-      { name: "NORUEGA", lat: 63.0, lng: 10.2, tier: 2 },
-      { name: "SUÉCIA", lat: 62.5, lng: 16.5, tier: 2 },
-      { name: "ITÁLIA", lat: 42.5, lng: 12.6, tier: 2 },
-      { name: "TURQUIA", lat: 39.0, lng: 35.2, tier: 2 },
-      { name: "RD CONGO", lat: -3.2, lng: 23.6, tier: 2 },
-      { name: "QUÊNIA", lat: 0.5, lng: 37.8, tier: 2 },
-      { name: "NIGÉRIA", lat: 9.2, lng: 8.2, tier: 2 },
-      { name: "GANA", lat: 7.8, lng: -1.2, tier: 2 },
-      { name: "MADAGASCAR", lat: -19.5, lng: 46.8, tier: 2 },
-      { name: "MOÇAMBIQUE", lat: -18.5, lng: 35.5, tier: 2 },
-      { name: "ZIMBÁBUE", lat: -19.2, lng: 29.8, tier: 2 },
-      { name: "ANGOLA", lat: -12.3, lng: 17.5, tier: 2 },
-      { name: "ETIÓPIA", lat: 8.8, lng: 39.5, tier: 2 },
-      { name: "MARROCOS", lat: 31.8, lng: -6.5, tier: 2 },
-      { name: "JAPÃO", lat: 36.2, lng: 138.2, tier: 2 },
-      { name: "COREIA DO SUL", lat: 36.4, lng: 127.8, tier: 2 },
-      { name: "TAILÂNDIA", lat: 15.6, lng: 101.0, tier: 2 },
-      { name: "VIETNÃ", lat: 16.5, lng: 107.6, tier: 2 },
-      { name: "INDONÉSIA", lat: -2.2, lng: 114.5, tier: 2 },
-      { name: "FILIPINAS", lat: 12.8, lng: 122.5, tier: 2 },
-      { name: "PAPUA-NOVA GUINÉ", lat: -6.3, lng: 145.5, tier: 2 },
-      { name: "NOVA ZELÂNDIA", lat: -42.0, lng: 172.5, tier: 2 },
-
-      // Tier 3: Países menores / ilhas / regiões densas
-      { name: "COSTA RICA", lat: 9.8, lng: -84.0, tier: 3 },
-      { name: "HONDURAS", lat: 14.8, lng: -86.6, tier: 3 },
-      { name: "CUBA", lat: 21.8, lng: -79.2, tier: 3 },
-      { name: "JAMAICA", lat: 18.1, lng: -77.3, tier: 3 },
-      { name: "HAITI", lat: 19.0, lng: -72.8, tier: 3 },
-      { name: "REP. DOMINICANA", lat: 18.9, lng: -70.1, tier: 3 },
-      { name: "GUIANA", lat: 5.2, lng: -58.9, tier: 3 },
-      { name: "BARBADOS", lat: 13.2, lng: -59.5, tier: 3 },
-      { name: "BÉLGICA/P. BAIXOS", lat: 51.6, lng: 4.8, tier: 3 },
-      { name: "DINAMARCA", lat: 56.1, lng: 10.2, tier: 3 },
-      { name: "COSTA DO MARFIM", lat: 7.6, lng: -5.5, tier: 3 },
-      { name: "SERRA LEOA", lat: 8.5, lng: -11.8, tier: 3 },
-      { name: "CAMBOJA", lat: 12.6, lng: 104.9, tier: 3 },
-      { name: "TAIWAN", lat: 23.8, lng: 121.0, tier: 3 },
-      { name: "HAVAÍ", lat: 20.6, lng: -156.8, tier: 3 },
-      { name: "SAMOA", lat: -13.9, lng: -171.8, tier: 3 },
-      { name: "VANUATU", lat: -16.8, lng: 168.0, tier: 3 },
-      { name: "ISLÂNDIA", lat: 64.9, lng: -18.8, tier: 3 }
-    ];
-
-    // Converte um anel [[lng, lat], ...] em caminho SVG tratando cortes no antimeridiano (±180°)
-    function ringToSvgPath(ring) {
-      if (!ring || ring.length < 3) return '';
-
-      let latSum = 0;
-      for (let i = 0; i < ring.length; i++) {
-        latSum += ring[i][1];
-      }
-      if (latSum / ring.length < -60) return '';
-
-      const subRings = [[]];
-      for (let i = 0; i < ring.length; i++) {
-        const pt = ring[i];
-        if (i > 0) {
-          const prev = ring[i - 1];
-          if (Math.abs(pt[0] - prev[0]) > 180) {
-            const d1 = 180 - Math.abs(prev[0]);
-            const d2 = 180 - Math.abs(pt[0]);
-            const t = (d1 + d2) > 0 ? d1 / (d1 + d2) : 0.5;
-            const crossLat = prev[1] + (pt[1] - prev[1]) * t;
-            subRings[subRings.length - 1].push([prev[0] >= 0 ? 180 : -180, crossLat]);
-            subRings.push([[pt[0] >= 0 ? 180 : -180, crossLat]]);
-          }
-        }
-        subRings[subRings.length - 1].push(pt);
-      }
-
-      if (subRings.length > 1) {
-        const firstStart = subRings[0][0];
-        const lastEnd = subRings[subRings.length - 1][subRings[subRings.length - 1].length - 1];
-        if (firstStart && lastEnd && Math.abs(firstStart[0] - lastEnd[0]) < 180) {
-          const tail = subRings.pop();
-          subRings[0] = tail.concat(subRings[0]);
-        }
-      }
-
-      let pathData = '';
-      for (const sub of subRings) {
-        if (sub.length < 3) continue;
-        for (let i = 0; i < sub.length; i++) {
-          const [x, y] = project(sub[i][1], sub[i][0]);
-          pathData += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)} `;
-        }
-        pathData += 'Z ';
-      }
-      return pathData;
-    }
-
-    // Conversor puro de GeoJSON para markup SVG (sem dependências externas)
-    function geoJsonToSvgPaths(geojson, { fill, stroke, strokeWidth, skipAntarctica = true, className = '' }) {
-      const features = geojson?.features || [];
-      let markup = '';
-      for (const feat of features) {
-        if (skipAntarctica) {
-          const idStr = String(feat.id ?? '').toUpperCase();
-          const nameStr = String(feat.properties?.name ?? feat.properties?.NAME ?? '').toLowerCase();
-          if (idStr === '010' || idStr === '10' || idStr === 'ATA' || nameStr.includes('antarctica')) {
-            continue;
-          }
-        }
-        const geom = feat.geometry;
-        if (!geom || !geom.coordinates) continue;
-
-        let d = '';
-        if (geom.type === 'Polygon') {
-          for (const ring of geom.coordinates) {
-            d += ringToSvgPath(ring);
-          }
-        } else if (geom.type === 'MultiPolygon') {
-          for (const poly of geom.coordinates) {
-            for (const ring of poly) {
-              d += ringToSvgPath(ring);
-            }
-          }
-        }
-
-        if (d) {
-          markup += `<path class="${className}" d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" />`;
-        }
-      }
-      return markup;
-    }
-
-    function buildOfflineWorldSvg() {
-      return OFFLINE_LAND_POLYGONS.map(ring => {
-        const d = ringToSvgPath(ring);
-        return d ? `<path class="world-border-path" d="${d}" fill="#F5F2EB" stroke="#94A3B8" stroke-width="0.95" stroke-linejoin="round" />` : '';
-      }).join('');
-    }
-
-    function buildOfflineBrazilSvg() {
-      return OFFLINE_BRAZIL_STATES.map(ring => {
-        const d = ringToSvgPath(ring);
-        return d ? `<path class="br-state-path" d="${d}" fill="#EFE9D8" stroke="#7E91A8" stroke-width="0.7" stroke-linejoin="round" />` : '';
-      }).join('');
-    }
-
-    function buildGraticuleSvg() {
-      let lines = '';
-      [-30, 0, 30, 60].forEach(lat => {
-        const [, y] = project(lat, 0);
-        const isEquator = lat === 0;
-        lines += `<line x1="0" y1="${y.toFixed(1)}" x2="${MAP_WIDTH}" y2="${y.toFixed(1)}" stroke="#64748B" stroke-opacity="${isEquator ? '0.24' : '0.14'}" stroke-width="${isEquator ? '0.9' : '0.6'}" ${isEquator ? 'stroke-dasharray="5 5"' : ''} />`;
-      });
-      for (let lng = -150; lng <= 150; lng += 30) {
-        const [x] = project(0, lng);
-        lines += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${MAP_HEIGHT}" stroke="#64748B" stroke-opacity="0.14" stroke-width="0.6" />`;
-      }
-      return lines;
-    }
-
-    function buildCountryLabelsSvg() {
-      return WORLD_COUNTRY_LABELS.map(c => {
-        const [x, y] = project(c.lat, c.lng);
-        const baseSize = c.tier === 1 ? 10.5 : (c.tier === 2 ? 7.6 : 6.4);
-        return `<text
-          class="country-label-text map-label-halo"
-          data-tier="${c.tier}"
-          data-base-size="${baseSize}"
-          data-is-brazil="${c.isBrazil ? '1' : '0'}"
-          x="${x.toFixed(1)}"
-          y="${y.toFixed(1)}"
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-size="${baseSize}"
-          stroke-width="2.4"
-        >${escapeHtml(c.name)}</text>`;
-      }).join('');
-    }
-
-    function buildBrazilLabelsSvg() {
-      let markup = '';
-
-      // 1. Siglas UF (visão mundial) e Nomes Completos dos 27 estados (ao dar zoom)
-      for (const s of BRAZIL_STATES_DATA) {
-        const [sx, sy] = project(s.stateLat, s.stateLng);
-        markup += `<text
-          class="br-uf-label map-label-halo"
-          data-base-size="6.4"
-          x="${sx.toFixed(1)}"
-          y="${sy.toFixed(1)}"
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-size="6.4"
-          stroke-width="1.8"
-        >${escapeHtml(s.uf)}</text>`;
-
-        markup += `<text
-          class="br-full-label map-label-halo"
-          data-base-size="9.5"
-          x="${sx.toFixed(1)}"
-          y="${sy.toFixed(1)}"
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-size="9.5"
-          stroke-width="2.4"
-          opacity="0"
-        >${escapeHtml(s.name)} (${escapeHtml(s.uf)})</text>`;
-      }
-
-      // 2. Todas as 27 capitais brasileiras com marcador discreto
-      for (const s of BRAZIL_STATES_DATA) {
-        const [cx, cy] = project(s.capLat, s.capLng);
-        const isEnd = s.capAlign === 'end';
-        const dx = isEnd ? -4.5 : 4.5;
-        const anchor = isEnd ? 'end' : 'start';
-        const capClass = s.major ? 'br-cap-major' : 'br-cap-minor';
-        const markerShape = s.isFederal
-          ? `<polygon points="0,-3.4 0.95,-1.05 3.4,-1.05 1.45,0.5 2.15,2.95 0,1.45 -2.15,2.95 -1.45,0.5 -3.4,-1.05 -0.95,-1.05" fill="#D4AF37" stroke="#0F172A" stroke-width="0.6" />`
-          : `<circle cx="0" cy="0" r="1.9" fill="#FFFFFF" stroke="#0F172A" stroke-width="0.95" />`;
-
-        markup += `<g
-          class="br-cap-group ${capClass}"
-          data-cx="${cx.toFixed(2)}"
-          data-cy="${cy.toFixed(2)}"
-          transform="translate(${cx.toFixed(2)}, ${cy.toFixed(2)})"
-        >
-          ${markerShape}
-          <text
-            class="br-cap-text map-label-halo"
-            x="${dx}"
-            y="0.5"
-            text-anchor="${anchor}"
-            dominant-baseline="central"
-            font-size="7.5"
-            stroke-width="2.1"
-          >${escapeHtml(s.capital)}</text>
-        </g>`;
-      }
-
-      return markup;
-    }
-
-    const OFFLINE_WORLD_SVG = buildOfflineWorldSvg();
-    const OFFLINE_BRAZIL_SVG = buildOfflineBrazilSvg();
-    const GRATICULE_SVG = buildGraticuleSvg();
-    const COUNTRY_LABELS_SVG = buildCountryLabelsSvg();
-    const BRAZIL_LABELS_SVG = buildBrazilLabelsSvg();
-
-    // Upgrade silencioso em segundo plano: fronteiras oficiais dos países do mundo
-    async function upgradeWorldMapInBackground() {
-      if (state.detailedWorldSvg || state.detailedWorldLoading) return;
-      state.detailedWorldLoading = true;
-
-      const urls = [
-        'https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson',
-        'https://cdn.jsdelivr.net/gh/holtzy/D3-graph-gallery@master/DATA/world.geojson',
-        'https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json'
-      ];
-
-      for (const url of urls) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const svgMarkup = geoJsonToSvgPaths(data, {
-            fill: '#F5F2EB',
-            stroke: '#94A3B8',
-            strokeWidth: '0.75',
-            skipAntarctica: true,
-            className: 'world-border-path'
-          });
-          if (svgMarkup && svgMarkup.length > 5000) {
-            state.detailedWorldSvg = svgMarkup;
-            const landLayer = document.getElementById('world-land-layer');
-            if (landLayer) {
-              landLayer.innerHTML = svgMarkup;
-              updateZoomResponsiveStyles(state.currentZoom);
-            }
-            break;
-          }
-        } catch (_silentErr) {
-          // Mantém camada offline embutida silenciosamente
-        }
-      }
-
-      state.detailedWorldLoading = false;
-    }
-
-    // Upgrade silencioso em segundo plano: fronteiras oficiais das 27 UFs do Brasil
-    async function upgradeBrazilStatesInBackground() {
-      if (state.detailedBrazilSvg || state.detailedBrazilLoading) return;
-      state.detailedBrazilLoading = true;
-
-      const urls = [
-        'https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson',
-        'https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=UF'
-      ];
-
-      for (const url of urls) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const svgMarkup = geoJsonToSvgPaths(data, {
-            fill: '#EFE9D8',
-            stroke: '#7E91A8',
-            strokeWidth: '0.65',
-            skipAntarctica: false,
-            className: 'br-state-path'
-          });
-          if (svgMarkup && svgMarkup.length > 2000) {
-            state.detailedBrazilSvg = svgMarkup;
-            const brLayer = document.getElementById('brazil-states-layer');
-            if (brLayer) {
-              brLayer.innerHTML = svgMarkup;
-              updateZoomResponsiveStyles(state.currentZoom);
-            }
-            break;
-          }
-        } catch (_silentErr) {
-          // Mantém polígonos offline das 27 UFs silenciosamente
-        }
-      }
-
-      state.detailedBrazilLoading = false;
-    }
-
-    // =========================================================================
-    // 4. UTILITÁRIOS (NORMALIZAÇÃO, TOASTS, MODAIS, CLIPBOARD)
+    // 3. UTILITÁRIOS GERAIS (NORMALIZAÇÃO, ESCAPE, TOASTS, MODAIS, CLIPBOARD)
     // =========================================================================
     function normalizeText(str) {
       return (str || '')
@@ -1041,6 +528,7 @@
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const toast = document.createElement('div');
       const styles = {
         info: 'bg-navy-900 text-white border-gold-500/60',
@@ -1098,7 +586,7 @@
         } else {
           showToast('Não foi possível copiar automaticamente.', 'warning');
         }
-      } catch (_e) {
+      } catch (e) {
         showToast('Erro ao copiar link.', 'error');
       }
     }
@@ -1121,19 +609,349 @@
     function fireCelebrationConfetti() {
       if (typeof confetti !== 'function') return;
       const colors = ['#D4AF37', '#F59E0B', '#0F172A', '#FFFFFF', '#3B82F6'];
-      confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 }, colors });
+      confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 }, colors });
       setTimeout(() => {
-        confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0 }, colors });
-        confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1 }, colors });
+        confetti({ particleCount: 65, angle: 60, spread: 55, origin: { x: 0 }, colors });
+        confetti({ particleCount: 65, angle: 120, spread: 55, origin: { x: 1 }, colors });
       }, 300);
     }
 
     // =========================================================================
-    // 5. COMPONENTE DE AUTOCOMPLETE PESQUISÁVEL (138 MISSÕES)
+    // 4. MOTOR DE MAPA MUNDI VETORIAL FIXO + PAÍSES + 27 UFs & CAPITAIS DO BRASIL
     // =========================================================================
-    function createMissionAutocomplete(containerEl, { placeholder, initialValue = '', onSelect, excludeMission = null }) {
+    function project(lat, lng) {
+      const clampedLat = Math.max(LAT_MIN, Math.min(LAT_MAX, lat));
+      const x = ((lng + 180) / 360) * MAP_WIDTH;
+      const y = ((LAT_MAX - clampedLat) / (LAT_MAX - LAT_MIN)) * MAP_HEIGHT;
+      return [x, y];
+    }
+
+    function buildGraticuleSvg() {
+      let lines = '';
+      // Paralelos a cada 30°
+      [-30, 0, 30, 60].forEach(lat => {
+        const [, y] = project(lat, 0);
+        const isEq = lat === 0;
+        lines += `<line x1="0" y1="${y.toFixed(1)}" x2="${MAP_WIDTH}" y2="${y.toFixed(1)}" stroke="${isEq ? '#94B8D4' : '#B2CFE5'}" stroke-width="${isEq ? '1.1' : '0.7'}" stroke-dasharray="${isEq ? '6 4' : '3 5'}" opacity="0.7" />`;
+      });
+      // Meridianos a cada 30°
+      for (let lng = -150; lng <= 150; lng += 30) {
+        const [x] = project(0, lng);
+        lines += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${MAP_HEIGHT}" stroke="#B2CFE5" stroke-width="0.65" stroke-dasharray="3 5" opacity="0.55" />`;
+      }
+      return lines;
+    }
+
+    // Converte um anel [lng, lat][] para path SVG protegendo contra saltos de antimeridiano
+    function ringToPath(ring) {
+      if (!Array.isArray(ring) || ring.length < 3) return '';
+      let d = '';
+      let prevLng = null;
+      let started = false;
+      for (let i = 0; i < ring.length; i++) {
+        const pt = ring[i];
+        if (!Array.isArray(pt) || pt.length < 2) continue;
+        const lng = pt[0];
+        const lat = pt[1];
+        const [x, y] = project(lat, lng);
+        if (!started || (prevLng !== null && Math.abs(lng - prevLng) > 180)) {
+          d += `${started ? '' : ''}M${x.toFixed(1)},${y.toFixed(1)}`;
+          started = true;
+        } else {
+          d += `L${x.toFixed(1)},${y.toFixed(1)}`;
+        }
+        prevLng = lng;
+      }
+      return d ? `${d}Z` : '';
+    }
+
+    function geoJsonToSvgPaths(geojson, { fill, stroke, className, skipAntarctica = false }) {
+      const features = Array.isArray(geojson?.features) ? geojson.features : [];
+      let out = '';
+      for (const f of features) {
+        if (!f || !f.geometry) continue;
+        if (skipAntarctica) {
+          const id = String(f.id || '').toUpperCase();
+          const name = String(f.properties?.name || f.properties?.NAME || '').toLowerCase();
+          if (id === 'ATA' || name.includes('antarct')) continue;
+        }
+        const { type, coordinates } = f.geometry;
+        let pathData = '';
+        if (type === 'Polygon' && Array.isArray(coordinates)) {
+          for (const ring of coordinates) pathData += ringToPath(ring);
+        } else if (type === 'MultiPolygon' && Array.isArray(coordinates)) {
+          for (const poly of coordinates) {
+            if (!Array.isArray(poly)) continue;
+            for (const ring of poly) pathData += ringToPath(ring);
+          }
+        }
+        if (pathData) {
+          out += `<path class="${className}" d="${pathData}" fill="${fill}" stroke="${stroke}" stroke-width="0.8" stroke-linejoin="round" />`;
+        }
+      }
+      return out;
+    }
+
+    // Polígonos offline imediatos (0ms, zero erro se offline)
+    const OFFLINE_CONTINENTS = [
+      // América do Norte
+      [[-168,66],[-156,71],[-138,69],[-122,69],[-95,69],[-80,62],[-64,60],[-55,52],[-66,44],[-75,35],[-81,25],[-89,21],[-97,22],[-105,20],[-112,28],[-117,32],[-124,41],[-125,49],[-136,58],[-150,60],[-164,55]],
+      // Groenlândia
+      [[-52,60],[-42,60],[-20,70],[-25,75],[-55,75],[-60,68]],
+      // América Central & Caribe (simplificado)
+      [[-92,16],[-83,15],[-78,9],[-80,8],[-85,10],[-90,14]],
+      [[-84,22],[-74,20],[-75,21],[-82,23]],
+      // América do Sul
+      [[-78,9],[-72,12],[-62,10],[-50,2],[-35,-6],[-38,-14],[-41,-22],[-48,-26],[-54,-34],[-64,-40],[-67,-54],[-73,-53],[-75,-46],[-71,-30],[-71,-18],[-81,-5],[-79,2]],
+      // Europa
+      [[-9,37],[-9,43],[-2,43],[-4,48],[2,51],[8,54],[10,58],[5,61],[14,68],[28,71],[40,66],[52,60],[44,46],[36,45],[28,41],[22,37],[16,40],[12,44],[4,43],[-5,36]],
+      // Reino Unido & Irlanda
+      [[-6,50],[2,51],[1,53],[-2,58],[-6,57]],
+      [[-10,52],[-6,52],[-6,55],[-10,54]],
+      // África
+      [[-17,15],[-13,28],[-6,36],[10,37],[25,32],[33,31],[43,12],[51,11],[41,-2],[40,-15],[33,-26],[20,-35],[15,-27],[12,-15],[9,4],[-8,5],[-16,11]],
+      // Madagascar
+      [[49,-12],[50,-16],[47,-25],[44,-24],[44,-16]],
+      // Ásia
+      [[27,41],[40,42],[50,46],[52,60],[70,70],[110,73],[155,68],[172,65],[162,59],[142,54],[136,44],[129,35],[122,31],[114,22],[108,16],[104,1],[100,13],[92,22],[80,8],[72,22],[62,25],[50,29],[58,22],[44,13],[36,28],[35,36]],
+      // Japão
+      [[130,31],[135,34],[140,36],[142,41],[145,44],[140,42],[136,37],[131,34]],
+      // Filipinas
+      [[120,18],[122,18],[126,7],[123,6],[120,13]],
+      // Indonésia (ilhas principais)
+      [[95,5],[105,-6],[115,-8],[125,-8],[119,-1],[109,1],[101,-1]],
+      // Papua-Nova Guiné
+      [[132,-2],[141,-3],[150,-10],[144,-9],[136,-5]],
+      // Austrália
+      [[114,-22],[123,-17],[131,-12],[137,-15],[142,-11],[153,-26],[150,-37],[140,-38],[128,-32],[115,-34]],
+      // Nova Zelândia
+      [[173,-35],[178,-38],[172,-44],[167,-46],[171,-41]]
+    ];
+
+    const OFFLINE_WORLD_SVG = OFFLINE_CONTINENTS
+      .map(coords => `<path class="world-border-path" d="${ringToPath(coords)}" fill="#F6F3EB" stroke="#CBD5E1" stroke-width="0.9" stroke-linejoin="round" />`)
+      .join('');
+
+    // Contorno offline do Brasil
+    const OFFLINE_BRAZIL_COORDS = [
+      [-60.6,5.2],[-52.0,3.8],[-49.8,1.5],[-48.5,-1.2],[-44.0,-2.3],[-38.5,-3.7],[-35.0,-5.8],
+      [-34.8,-8.1],[-36.5,-10.8],[-38.5,-13.0],[-39.0,-18.0],[-41.0,-22.5],[-44.5,-23.3],
+      [-48.5,-26.5],[-49.5,-29.5],[-53.4,-33.7],[-57.6,-30.2],[-54.5,-25.5],[-58.0,-22.0],
+      [-57.8,-17.5],[-60.5,-14.0],[-65.4,-10.0],[-70.5,-11.0],[-73.9,-7.5],[-70.0,-4.2],
+      [-67.0,1.2],[-64.0,4.2]
+    ];
+    const OFFLINE_BRAZIL_SVG = `<path class="br-state-path" d="${ringToPath(OFFLINE_BRAZIL_COORDS)}" fill="#EFEAD8" stroke="#94A3B8" stroke-width="0.9" stroke-linejoin="round" />`;
+
+    // Países principais em português (tier 1 = grandes, tier 2 = médios, tier 3 = menores)
+    const COUNTRY_LABELS = [
+      { name: "CANADÁ", lat: 57.5, lng: -106.0, tier: 1, size: 12.5 },
+      { name: "ESTADOS UNIDOS", lat: 39.5, lng: -98.5, tier: 1, size: 12.5 },
+      { name: "MÉXICO", lat: 23.6, lng: -102.5, tier: 1, size: 10.5 },
+      { name: "GROENLÂNDIA", lat: 69.5, lng: -42.0, tier: 2, size: 9.5 },
+      { name: "BRASIL", lat: -11.5, lng: -53.0, tier: 1, size: 14.0, isBrazil: true },
+      { name: "ARGENTINA", lat: -35.5, lng: -64.5, tier: 1, size: 10.5 },
+      { name: "CHILE", lat: -32.0, lng: -71.2, tier: 2, size: 8.5 },
+      { name: "PERU", lat: -9.5, lng: -75.5, tier: 2, size: 9.2 },
+      { name: "BOLÍVIA", lat: -16.8, lng: -64.8, tier: 2, size: 8.8 },
+      { name: "COLÔMBIA", lat: 4.0, lng: -73.0, tier: 2, size: 8.8 },
+      { name: "VENEZUELA", lat: 7.5, lng: -66.0, tier: 2, size: 8.5 },
+      { name: "PARAGUAI", lat: -23.5, lng: -58.0, tier: 3, size: 8.0 },
+      { name: "EQUADOR", lat: -1.5, lng: -78.2, tier: 3, size: 7.8 },
+      { name: "URUGUAI", lat: -32.8, lng: -55.8, tier: 3, size: 7.8 },
+      { name: "GUIANA", lat: 5.0, lng: -58.9, tier: 3, size: 7.5 },
+      { name: "HONDURAS", lat: 14.8, lng: -86.5, tier: 3, size: 7.5 },
+      { name: "COSTA RICA", lat: 9.8, lng: -84.0, tier: 3, size: 7.5 },
+      { name: "R. DOMINICANA", lat: 19.0, lng: -70.3, tier: 3, size: 7.2 },
+      { name: "HAITI", lat: 19.0, lng: -73.0, tier: 3, size: 7.2 },
+      { name: "JAMAICA", lat: 18.1, lng: -77.3, tier: 3, size: 7.2 },
+      { name: "PORTUGAL", lat: 39.6, lng: -8.1, tier: 3, size: 8.2 },
+      { name: "ESPANHA", lat: 40.3, lng: -3.7, tier: 2, size: 9.2 },
+      { name: "FRANÇA", lat: 46.6, lng: 2.4, tier: 2, size: 9.5 },
+      { name: "REINO UNIDO", lat: 54.0, lng: -2.2, tier: 2, size: 8.6 },
+      { name: "IRLANDA", lat: 53.3, lng: -8.2, tier: 3, size: 7.5 },
+      { name: "ALEMANHA", lat: 51.2, lng: 10.4, tier: 2, size: 9.0 },
+      { name: "ITÁLIA", lat: 42.8, lng: 12.6, tier: 2, size: 8.6 },
+      { name: "NORUEGA", lat: 62.0, lng: 9.5, tier: 2, size: 8.6 },
+      { name: "SUÉCIA", lat: 62.5, lng: 16.0, tier: 2, size: 8.8 },
+      { name: "DINAMARCA", lat: 56.0, lng: 10.0, tier: 3, size: 7.5 },
+      { name: "BÉLGICA", lat: 50.8, lng: 4.4, tier: 3, size: 7.2 },
+      { name: "PAÍSES BAIXOS", lat: 52.3, lng: 5.3, tier: 3, size: 7.2 },
+      { name: "POLÔNIA", lat: 52.1, lng: 19.3, tier: 2, size: 8.5 },
+      { name: "UCRÂNIA", lat: 49.0, lng: 31.4, tier: 2, size: 9.0 },
+      { name: "RÚSSIA", lat: 61.5, lng: 96.0, tier: 1, size: 14.0 },
+      { name: "CAZAQUISTÃO", lat: 48.0, lng: 67.0, tier: 2, size: 9.8 },
+      { name: "TURQUIA", lat: 39.0, lng: 35.2, tier: 2, size: 8.8 },
+      { name: "ARÁBIA SAUDITA", lat: 24.0, lng: 45.0, tier: 2, size: 9.2 },
+      { name: "EGITO", lat: 26.8, lng: 30.8, tier: 2, size: 9.2 },
+      { name: "ARGÉLIA", lat: 28.0, lng: 2.6, tier: 2, size: 9.6 },
+      { name: "MARROCOS", lat: 31.8, lng: -6.8, tier: 3, size: 8.0 },
+      { name: "NIGÉRIA", lat: 9.2, lng: 8.2, tier: 2, size: 9.0 },
+      { name: "GANA", lat: 7.9, lng: -1.2, tier: 3, size: 7.6 },
+      { name: "COSTA DO MARFIM", lat: 7.6, lng: -5.5, tier: 3, size: 7.5 },
+      { name: "SERRA LEOA", lat: 8.5, lng: -11.8, tier: 3, size: 7.2 },
+      { name: "R. D. CONGO", lat: -3.0, lng: 23.5, tier: 2, size: 9.6 },
+      { name: "QUÊNIA", lat: 0.4, lng: 37.9, tier: 2, size: 8.6 },
+      { name: "ANGOLA", lat: -12.3, lng: 17.5, tier: 2, size: 9.0 },
+      { name: "MOÇAMBIQUE", lat: -17.5, lng: 35.5, tier: 2, size: 8.6 },
+      { name: "ZIMBÁBUE", lat: -19.0, lng: 29.8, tier: 3, size: 8.0 },
+      { name: "ÁFRICA DO SUL", lat: -29.0, lng: 24.5, tier: 2, size: 9.6 },
+      { name: "MADAGASCAR", lat: -19.5, lng: 46.8, tier: 2, size: 8.4 },
+      { name: "ÍNDIA", lat: 22.5, lng: 79.0, tier: 1, size: 12.2 },
+      { name: "CHINA", lat: 35.8, lng: 103.5, tier: 1, size: 13.5 },
+      { name: "JAPÃO", lat: 36.2, lng: 138.2, tier: 2, size: 9.6 },
+      { name: "COREIA DO SUL", lat: 36.5, lng: 127.8, tier: 3, size: 8.0 },
+      { name: "TAIWAN", lat: 23.7, lng: 121.0, tier: 3, size: 7.6 },
+      { name: "VIETNÃ", lat: 16.5, lng: 106.5, tier: 3, size: 8.0 },
+      { name: "TAILÂNDIA", lat: 15.5, lng: 101.0, tier: 2, size: 8.6 },
+      { name: "CAMBOJA", lat: 12.6, lng: 104.9, tier: 3, size: 7.6 },
+      { name: "FILIPINAS", lat: 12.8, lng: 122.2, tier: 2, size: 9.0 },
+      { name: "INDONÉSIA", lat: -2.5, lng: 117.0, tier: 2, size: 9.8 },
+      { name: "PAPUA-NOVA GUINÉ", lat: -6.3, lng: 145.5, tier: 3, size: 7.6 },
+      { name: "AUSTRÁLIA", lat: -25.2, lng: 134.0, tier: 1, size: 12.8 },
+      { name: "NOVA ZELÂNDIA", lat: -41.5, lng: 173.0, tier: 2, size: 8.6 },
+      { name: "VANUATU", lat: -16.5, lng: 167.5, tier: 3, size: 7.4 },
+      { name: "SAMOA", lat: -13.8, lng: -172.0, tier: 3, size: 7.4 }
+    ];
+
+    // 27 Estados + 27 Capitais do Brasil
+    const BRAZIL_STATES = [
+      { uf: "AC", name: "Acre", lat: -9.05, lng: -70.55, cap: "Rio Branco", cLat: -9.97, cLng: -67.81 },
+      { uf: "AL", name: "Alagoas", lat: -9.55, lng: -36.65, cap: "Maceió", cLat: -9.66, cLng: -35.73 },
+      { uf: "AP", name: "Amapá", lat: 1.45, lng: -51.75, cap: "Macapá", cLat: 0.03, cLng: -51.07 },
+      { uf: "AM", name: "Amazonas", lat: -4.20, lng: -64.60, cap: "Manaus", cLat: -3.12, cLng: -60.02, major: true },
+      { uf: "BA", name: "Bahia", lat: -12.60, lng: -41.70, cap: "Salvador", cLat: -12.97, cLng: -38.50, major: true },
+      { uf: "CE", name: "Ceará", lat: -5.20, lng: -39.50, cap: "Fortaleza", cLat: -3.73, cLng: -38.52, major: true },
+      { uf: "DF", name: "Distrito Federal", lat: -15.79, lng: -47.88, cap: "Brasília", cLat: -15.79, cLng: -47.88, major: true, isFederal: true },
+      { uf: "ES", name: "Espírito Santo", lat: -19.60, lng: -40.65, cap: "Vitória", cLat: -20.31, cLng: -40.31 },
+      { uf: "GO", name: "Goiás", lat: -16.00, lng: -49.60, cap: "Goiânia", cLat: -16.68, cLng: -49.26 },
+      { uf: "MA", name: "Maranhão", lat: -5.10, lng: -45.30, cap: "São Luís", cLat: -2.53, cLng: -44.30 },
+      { uf: "MT", name: "Mato Grosso", lat: -12.80, lng: -55.90, cap: "Cuiabá", cLat: -15.60, cLng: -56.10, major: true },
+      { uf: "MS", name: "Mato Grosso do Sul", lat: -20.50, lng: -54.80, cap: "Campo Grande", cLat: -20.46, cLng: -54.62 },
+      { uf: "MG", name: "Minas Gerais", lat: -18.50, lng: -44.40, cap: "Belo Horizonte", cLat: -19.92, cLng: -43.93, major: true },
+      { uf: "PA", name: "Pará", lat: -4.20, lng: -52.50, cap: "Belém", cLat: -1.45, cLng: -48.50, major: true },
+      { uf: "PB", name: "Paraíba", lat: -7.15, lng: -36.80, cap: "João Pessoa", cLat: -7.11, cLng: -34.86 },
+      { uf: "PR", name: "Paraná", lat: -24.60, lng: -51.50, cap: "Curitiba", cLat: -25.43, cLng: -49.27, major: true },
+      { uf: "PE", name: "Pernambuco", lat: -8.35, lng: -37.80, cap: "Recife", cLat: -8.05, cLng: -34.88, major: true },
+      { uf: "PI", name: "Piauí", lat: -7.30, lng: -42.80, cap: "Teresina", cLat: -5.09, cLng: -42.80 },
+      { uf: "RJ", name: "Rio de Janeiro", lat: -22.25, lng: -42.65, cap: "Rio de Janeiro", cLat: -22.91, cLng: -43.17, major: true },
+      { uf: "RN", name: "Rio Grande do Norte", lat: -5.80, lng: -36.60, cap: "Natal", cLat: -5.79, cLng: -35.21 },
+      { uf: "RS", name: "Rio Grande do Sul", lat: -29.80, lng: -53.40, cap: "Porto Alegre", cLat: -30.03, cLng: -51.22, major: true },
+      { uf: "RO", name: "Rondônia", lat: -10.90, lng: -62.80, cap: "Porto Velho", cLat: -8.76, cLng: -63.90 },
+      { uf: "RR", name: "Roraima", lat: 2.15, lng: -61.35, cap: "Boa Vista", cLat: 2.82, cLng: -60.67 },
+      { uf: "SC", name: "Santa Catarina", lat: -27.25, lng: -50.40, cap: "Florianópolis", cLat: -27.59, cLng: -48.55 },
+      { uf: "SP", name: "São Paulo", lat: -22.30, lng: -48.80, cap: "São Paulo", cLat: -23.55, cLng: -46.63, major: true },
+      { uf: "SE", name: "Sergipe", lat: -10.60, lng: -37.45, cap: "Aracaju", cLat: -10.91, cLng: -37.07 },
+      { uf: "TO", name: "Tocantins", lat: -10.20, lng: -48.30, cap: "Palmas", cLat: -10.18, cLng: -48.33 }
+    ];
+
+    const GRATICULE_SVG = buildGraticuleSvg();
+
+    const COUNTRY_LABELS_SVG = COUNTRY_LABELS.map(c => {
+      const [x, y] = project(c.lat, c.lng);
+      return `<text class="country-label-text map-label-halo" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${c.size}" stroke-width="${(c.size * 0.28).toFixed(2)}" data-tier="${c.tier}" data-base-size="${c.size}" data-is-brazil="${c.isBrazil ? '1' : '0'}">${escapeHtml(c.name)}</text>`;
+    }).join('');
+
+    const BRAZIL_LABELS_SVG = BRAZIL_STATES.map(s => {
+      const [sx, sy] = project(s.lat, s.lng);
+      const [cx, cy] = project(s.cLat, s.cLng);
+      const capDot = s.isFederal
+        ? `<polygon points="0,-4.5 1.3,-1.4 4.6,-1.4 2.0,0.7 2.9,3.9 0,1.9 -2.9,3.9 -2.0,0.7 -4.6,-1.4 -1.3,-1.4" fill="#D4AF37" stroke="#0F172A" stroke-width="0.6" />`
+        : `<circle cx="0" cy="0" r="2.1" fill="#0F172A" stroke="#FFFFFF" stroke-width="0.8" />`;
+      return `
+        <text class="br-uf-label map-label-halo" x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="7.2" stroke-width="2.0" opacity="0.72">${s.uf}</text>
+        <text class="br-full-label map-label-halo" x="${sx.toFixed(1)}" y="${(sy - 4).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="10.5" stroke-width="2.8" opacity="0">${escapeHtml(s.name)} (${s.uf})</text>
+        <g class="br-cap-group ${s.major ? 'br-cap-major' : ''}" data-cx="${cx.toFixed(1)}" data-cy="${cy.toFixed(1)}" transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})" opacity="${s.major ? '0.78' : '0'}">
+          ${capDot}
+          <text class="br-cap-text map-label-halo" x="4.5" y="0.4" dominant-baseline="central" font-size="8.2" stroke-width="2.4">${escapeHtml(s.cap)}</text>
+        </g>
+      `;
+    }).join('');
+
+    async function fetchFirstValidJson(urls) {
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, { mode: 'cors' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && Array.isArray(data.features) && data.features.length > 0) {
+              return data;
+            }
+          }
+        } catch (err) {
+          // Tenta silenciosamente a próxima CDN sem exibir erro ao usuário
+        }
+      }
+      return null;
+    }
+
+    async function upgradeWorldMapInBackground() {
+      if (state.detailedWorldSvg || state.detailedWorldLoading) return;
+      state.detailedWorldLoading = true;
+      try {
+        const geo = await fetchFirstValidJson([
+          'https://cdn.jsdelivr.net/gh/holtzy/D3-graph-gallery@master/DATA/world.geojson',
+          'https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson'
+        ]);
+        if (geo) {
+          const markup = geoJsonToSvgPaths(geo, {
+            fill: '#F6F3EB',
+            stroke: '#B8C5D6',
+            className: 'world-border-path',
+            skipAntarctica: true
+          });
+          if (markup) {
+            state.detailedWorldSvg = markup;
+            const landLayer = document.getElementById('world-land-layer');
+            if (landLayer) {
+              landLayer.innerHTML = markup;
+              updateZoomResponsiveStyles(state.currentZoom);
+            }
+          }
+        }
+      } finally {
+        state.detailedWorldLoading = false;
+      }
+    }
+
+    async function upgradeBrazilStatesInBackground() {
+      if (state.detailedBrazilSvg || state.detailedBrazilLoading) return;
+      state.detailedBrazilLoading = true;
+      try {
+        const geo = await fetchFirstValidJson([
+          'https://cdn.jsdelivr.net/gh/codeforamerica/click_that_hood@master/public/data/brazil-states.geojson',
+          'https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson',
+          'https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?intrarregiao=UF&formato=application/vnd.geo+json&qualidade=minima'
+        ]);
+        if (geo) {
+          const markup = geoJsonToSvgPaths(geo, {
+            fill: '#EFEAD8',
+            stroke: '#94A3B8',
+            className: 'br-state-path',
+            skipAntarctica: false
+          });
+          if (markup) {
+            state.detailedBrazilSvg = markup;
+            const brLayer = document.getElementById('brazil-states-layer');
+            if (brLayer) {
+              brLayer.innerHTML = markup;
+              updateZoomResponsiveStyles(state.currentZoom);
+            }
+          }
+        }
+      } finally {
+        state.detailedBrazilLoading = false;
+      }
+    }
+
+    // =========================================================================
+    // 5. COMPONENTE DE AUTOCOMPLETE PESQUISÁVEL RESPONSIVO (138 MISSÕES)
+    //    - Desktop (>= 640px): Dropdown inline pesquisável
+    //    - Mobile (< 640px): Sheet em tela cheia com busca fixa acima do teclado
+    // =========================================================================
+    function createMissionAutocomplete(containerEl, { placeholder, sheetTitle = 'Escolher Missão', initialValue = '', onSelect, excludeMission = null }) {
       let selectedValue = initialValue;
       let isOpen = false;
+      let activeSheetEl = null;
 
       containerEl.innerHTML = `
         <div class="relative">
@@ -1143,11 +961,11 @@
               autocomplete="off"
               placeholder="${escapeHtml(placeholder)}"
               value="${escapeHtml(initialValue)}"
-              class="ac-input w-full pl-4 pr-10 py-3 rounded-xl border border-slate-300 bg-white text-navy-900 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition shadow-sm"
+              class="ac-input w-full pl-4 pr-11 py-3.5 sm:py-3 min-h-[48px] rounded-xl border border-slate-300 bg-white text-navy-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition shadow-sm"
             />
-            <button type="button" class="ac-clear hidden absolute right-3 text-slate-400 hover:text-slate-600 p-1" title="Limpar">✕</button>
+            <button type="button" class="ac-clear hidden absolute right-2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition touch-manipulation" title="Limpar" aria-label="Limpar">✕</button>
           </div>
-          <div class="ac-dropdown hidden absolute z-50 mt-1.5 w-full bg-white rounded-xl shadow-2xl border border-slate-200 max-h-60 overflow-y-auto"></div>
+          <div class="ac-dropdown hidden absolute z-50 mt-1.5 w-full bg-white rounded-xl shadow-2xl border border-slate-200 max-h-64 overflow-y-auto overscroll-contain"></div>
         </div>
       `;
 
@@ -1155,27 +973,151 @@
       const clearBtn = containerEl.querySelector('.ac-clear');
       const dropdown = containerEl.querySelector('.ac-dropdown');
 
+      function isMobileViewport() {
+        return window.innerWidth < 640;
+      }
+
       function updateClearBtn() {
         if (input.value.trim().length > 0) clearBtn.classList.remove('hidden');
         else clearBtn.classList.add('hidden');
       }
 
-      function renderOptions(query) {
+      function getFilteredMissions(query) {
         const normQuery = normalizeText(query);
-        const filtered = MISSIONS.filter(m => {
+        return MISSIONS.filter(m => {
           if (excludeMission && m.name === excludeMission()) return false;
           if (!normQuery) return true;
           return normalizeText(m.name).includes(normQuery);
         });
+      }
+
+      function selectMissionValue(missionName) {
+        selectedValue = missionName || '';
+        input.value = selectedValue;
+        updateClearBtn();
+        dropdown.classList.add('hidden');
+        isOpen = false;
+        closeMobileSheet();
+        if (onSelect) onSelect(selectedValue);
+      }
+
+      function closeMobileSheet() {
+        if (activeSheetEl) {
+          activeSheetEl.remove();
+          activeSheetEl = null;
+          document.body.style.overflow = '';
+        }
+      }
+
+      function openMobileSheet() {
+        if (activeSheetEl) return;
+        input.blur();
+
+        const sheet = document.createElement('div');
+        sheet.className = 'fixed inset-0 z-[9995] bg-cream flex flex-col animate-sheet-up';
+        sheet.innerHTML = `
+          <div class="bg-navy-900 text-white px-4 py-3.5 flex items-center justify-between gap-3 shadow-md shrink-0">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-widest text-gold-400">Lista Oficial (138 missões)</p>
+              <h3 class="font-serif text-lg font-bold truncate">${escapeHtml(sheetTitle)}</h3>
+            </div>
+            <button type="button" class="sheet-close px-3.5 py-2 min-h-[40px] rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold border border-slate-700 touch-manipulation">
+              Fechar
+            </button>
+          </div>
+          <div class="p-3 bg-white border-b border-slate-200 shadow-sm shrink-0">
+            <div class="relative flex items-center">
+              <svg class="w-5 h-5 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+              </svg>
+              <input
+                type="search"
+                autocomplete="off"
+                placeholder="Digite país, estado ou cidade..."
+                value="${escapeHtml(selectedValue ? '' : input.value)}"
+                class="sheet-search w-full pl-11 pr-10 py-3 min-h-[48px] rounded-xl border border-slate-300 bg-cream text-navy-900 text-base focus:outline-none focus:ring-2 focus:ring-gold-500 focus:bg-white transition"
+              />
+              <button type="button" class="sheet-clear hidden absolute right-2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 touch-manipulation" aria-label="Limpar busca">✕</button>
+            </div>
+            <p class="sheet-count text-[11px] font-medium text-slate-500 mt-1.5 px-1"></p>
+          </div>
+          <div class="sheet-list flex-1 overflow-y-auto overscroll-contain divide-y divide-slate-100 bg-white safe-bottom"></div>
+        `;
+
+        document.body.appendChild(sheet);
+        document.body.style.overflow = 'hidden';
+        activeSheetEl = sheet;
+
+        const searchInput = sheet.querySelector('.sheet-search');
+        const sheetClear = sheet.querySelector('.sheet-clear');
+        const countEl = sheet.querySelector('.sheet-count');
+        const listEl = sheet.querySelector('.sheet-list');
+
+        function renderSheetList(q) {
+          const filtered = getFilteredMissions(q);
+          countEl.textContent = filtered.length === 1
+            ? '1 missão encontrada'
+            : `${filtered.length} missões encontradas`;
+
+          if (q.trim().length > 0) sheetClear.classList.remove('hidden');
+          else sheetClear.classList.add('hidden');
+
+          if (filtered.length === 0) {
+            listEl.innerHTML = `
+              <div class="px-6 py-12 text-center text-slate-500">
+                <p class="font-semibold text-navy-900 mb-1">Nenhuma missão encontrada</p>
+                <p class="text-sm">Tente buscar pelo país ou cidade (ex.: Brasil, Japão, Utah, Portugal).</p>
+              </div>
+            `;
+            return;
+          }
+
+          listEl.innerHTML = filtered.map(m => {
+            const isSel = m.name === selectedValue;
+            const shortName = m.name.replace(/^Missão\s+/i, '');
+            return `
+              <button type="button" data-mission="${escapeHtml(m.name)}"
+                class="w-full text-left px-4 py-3.5 min-h-[54px] flex items-center justify-between gap-3 active:bg-amber-100 transition touch-manipulation ${isSel ? 'bg-amber-50 font-bold text-navy-900' : 'text-slate-800 hover:bg-slate-50'}">
+                <div class="min-w-0">
+                  <span class="block text-[15px] leading-snug">${escapeHtml(shortName)}</span>
+                  <span class="block text-[11px] text-slate-400">Missão ${escapeHtml(shortName)}</span>
+                </div>
+                ${isSel ? '<span class="shrink-0 w-7 h-7 rounded-full bg-gold-500 text-navy-900 flex items-center justify-center text-xs font-extrabold">✓</span>' : '<span class="shrink-0 text-slate-300 text-sm">›</span>'}
+              </button>
+            `;
+          }).join('');
+        }
+
+        renderSheetList(searchInput.value);
+
+        searchInput.addEventListener('input', () => renderSheetList(searchInput.value));
+        sheetClear.addEventListener('click', () => {
+          searchInput.value = '';
+          renderSheetList('');
+          searchInput.focus();
+        });
+        sheet.querySelector('.sheet-close').addEventListener('click', closeMobileSheet);
+
+        listEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-mission]');
+          if (!btn) return;
+          selectMissionValue(btn.getAttribute('data-mission'));
+        });
+
+        setTimeout(() => searchInput.focus(), 120);
+      }
+
+      function renderOptions(query) {
+        const filtered = getFilteredMissions(query);
 
         if (filtered.length === 0) {
           dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-slate-500">Nenhuma missão encontrada para "${escapeHtml(query)}".</div>`;
         } else {
           dropdown.innerHTML = filtered.map(m => `
             <button type="button" data-mission="${escapeHtml(m.name)}"
-              class="w-full text-left px-4 py-2.5 text-sm hover:bg-amber-50 hover:text-navy-900 transition border-b border-slate-100 last:border-0 flex items-center justify-between ${m.name === selectedValue ? 'bg-amber-50/80 font-semibold text-navy-900' : 'text-slate-700'}">
+              class="w-full text-left px-4 py-3 min-h-[44px] text-sm hover:bg-amber-50 hover:text-navy-900 transition border-b border-slate-100 last:border-0 flex items-center justify-between gap-2 ${m.name === selectedValue ? 'bg-amber-50/80 font-semibold text-navy-900' : 'text-slate-700'}">
               <span>${escapeHtml(m.name)}</span>
-              ${m.name === selectedValue ? '<span class="text-gold-600 text-xs font-bold">✓</span>' : ''}
+              ${m.name === selectedValue ? '<span class="text-gold-600 text-xs font-bold shrink-0">✓</span>' : ''}
             </button>
           `).join('');
         }
@@ -1183,33 +1125,47 @@
         isOpen = true;
       }
 
-      input.addEventListener('focus', () => renderOptions(input.value));
+      input.addEventListener('click', () => {
+        if (isMobileViewport()) {
+          openMobileSheet();
+        }
+      });
+
+      input.addEventListener('focus', () => {
+        if (isMobileViewport()) {
+          openMobileSheet();
+          return;
+        }
+        renderOptions(input.value);
+      });
+
       input.addEventListener('input', () => {
+        if (isMobileViewport()) return;
         selectedValue = '';
         if (onSelect) onSelect('');
         updateClearBtn();
         renderOptions(input.value);
       });
 
-      clearBtn.addEventListener('click', () => {
+      clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         input.value = '';
         selectedValue = '';
         if (onSelect) onSelect('');
         updateClearBtn();
-        input.focus();
-        renderOptions('');
+        if (isMobileViewport()) {
+          openMobileSheet();
+        } else {
+          input.focus();
+          renderOptions('');
+        }
       });
 
-      dropdown.addEventListener('mousedown', (e) => {
+      dropdown.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-mission]');
         if (!btn) return;
         e.preventDefault();
-        selectedValue = btn.getAttribute('data-mission');
-        input.value = selectedValue;
-        updateClearBtn();
-        dropdown.classList.add('hidden');
-        isOpen = false;
-        if (onSelect) onSelect(selectedValue);
+        selectMissionValue(btn.getAttribute('data-mission'));
       });
 
       document.addEventListener('click', (e) => {
@@ -1317,10 +1273,23 @@
     function updateNavbarLinks() {
       const activeSession = state.routeSessionId || state.selectedSessionId || (state.sessions[0]?.id || null);
       const q = activeSession ? `?session=${encodeURIComponent(activeSession)}` : '';
-      document.getElementById('nav-admin').href = '#admin';
-      document.getElementById('nav-qrcode').href = `#qrcode${q}`;
-      document.getElementById('nav-palpite').href = `#palpite${q}`;
-      document.getElementById('nav-mapa').href = `#mapa${q}`;
+      const navAdmin = document.getElementById('nav-admin');
+      const navQr = document.getElementById('nav-qrcode');
+      const navPalpite = document.getElementById('nav-palpite');
+      const navMapa = document.getElementById('nav-mapa');
+
+      navAdmin.href = '#admin';
+      navQr.href = `#qrcode${q}`;
+      navPalpite.href = `#palpite${q}`;
+      navMapa.href = `#mapa${q}`;
+
+      // No celular na página de palpites com sessão ativa, oculta Admin e QR para manter o foco total do convidado
+      const isGuestFocused = state.route === 'palpite' && !!state.routeSessionId;
+      [navAdmin, navQr].forEach(el => {
+        if (!el) return;
+        el.classList.toggle('hidden', isGuestFocused);
+        el.classList.toggle('sm:inline-flex', isGuestFocused);
+      });
 
       ['admin', 'qrcode', 'palpite', 'mapa'].forEach(r => {
         const el = document.getElementById(`nav-${r}`);
@@ -1399,28 +1368,28 @@
       const sessionGuesses = activeSession ? getGuessesForSession(activeSession.id) : [];
 
       root.innerHTML = `
-        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
+        <div class="max-w-7xl mx-auto w-full px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8 animate-fade-up safe-bottom">
           <!-- Cabeçalho -->
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 border-b border-slate-200 pb-5 sm:pb-6">
             <div>
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-navy-900 text-gold-400 mb-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-navy-900 text-gold-400 mb-2">
                 Painel Administrativo
               </span>
-              <h1 class="font-serif text-3xl sm:text-4xl font-bold text-navy-900">Abertura de Chamado Missionário</h1>
+              <h1 class="font-serif text-2xl sm:text-4xl font-bold text-navy-900 leading-tight">Abertura de Chamado Missionário</h1>
               <p class="text-slate-600 mt-1 text-sm sm:text-base">Crie sessões para diferentes eventos, gere o QR Code e acompanhe os palpites ao vivo no Mapa Mundi.</p>
             </div>
-            <div class="flex items-center gap-2 text-xs text-slate-500 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <div class="self-start md:self-auto flex items-center gap-2 text-xs text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
               <span>Sincronização em tempo real ativa</span>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8">
             <!-- Coluna Esquerda: Nova Sessão + Lista de Sessões -->
-            <div class="lg:col-span-5 space-y-6">
+            <div class="lg:col-span-5 space-y-5 sm:space-y-6">
               <!-- Card Iniciar Nova Sessão -->
-              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                <h2 class="text-lg font-bold text-navy-900 flex items-center gap-2 mb-4">
+              <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+                <h2 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2 mb-4">
                   <span class="w-7 h-7 rounded-lg bg-gold-500/20 text-gold-600 flex items-center justify-center text-sm font-extrabold">+</span>
                   Iniciar Nova Sessão
                 </h2>
@@ -1428,23 +1397,23 @@
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nome do Casal *</label>
                     <input id="input-couple-name" type="text" required placeholder="Ex.: Élder & Síster Silva ou João & Maria"
-                      class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold-500 text-sm" />
+                      class="w-full px-4 py-3 min-h-[48px] rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold-500 text-base sm:text-sm" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Título do Evento (opcional)</label>
                     <input id="input-event-title" type="text" placeholder="Ex.: Abertura de Chamado — Ala Central"
-                      class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold-500 text-sm" />
+                      class="w-full px-4 py-3 min-h-[48px] rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold-500 text-base sm:text-sm" />
                   </div>
-                  <button type="submit" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+                  <button type="submit" class="w-full py-3.5 min-h-[48px] rounded-xl bg-navy-900 hover:bg-navy-800 active:scale-[0.99] text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2 touch-manipulation">
                     <span>Criar Sessão e Gerar QR Code</span>
                   </button>
                 </form>
               </div>
 
               <!-- Lista de Sessões Criadas -->
-              <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+              <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
                 <div class="flex items-center justify-between mb-4">
-                  <h2 class="text-lg font-bold text-navy-900">Sessões Criadas (${sortedSessions.length})</h2>
+                  <h2 class="text-base sm:text-lg font-bold text-navy-900">Sessões Criadas (${sortedSessions.length})</h2>
                 </div>
                 ${sortedSessions.length === 0 ? `
                   <div class="text-center py-8 text-slate-500 text-sm bg-cream rounded-xl border border-dashed border-slate-300">
@@ -1456,17 +1425,17 @@
                       const count = getGuessesForSession(s.id).length;
                       const isSelected = activeSession && activeSession.id === s.id;
                       return `
-                        <div data-select-session="${s.id}" class="cursor-pointer p-4 rounded-xl border transition flex items-center justify-between gap-3 ${isSelected ? 'bg-navy-900 text-white border-navy-900 shadow-md' : 'bg-cream hover:bg-slate-100 border-slate-200 text-navy-900'}">
+                        <div data-select-session="${s.id}" class="cursor-pointer p-3.5 sm:p-4 rounded-xl border transition flex items-center justify-between gap-3 touch-manipulation ${isSelected ? 'bg-navy-900 text-white border-navy-900 shadow-md' : 'bg-cream hover:bg-slate-100 border-slate-200 text-navy-900'}">
                           <div class="min-w-0">
                             <p class="font-bold text-sm truncate">${escapeHtml(s.coupleName)}</p>
                             ${s.eventTitle ? `<p class="text-xs truncate ${isSelected ? 'text-slate-300' : 'text-slate-500'}">${escapeHtml(s.eventTitle)}</p>` : ''}
-                            <div class="flex items-center gap-2 mt-1.5 text-[11px]">
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px]">
                               <span class="px-2 py-0.5 rounded-full font-semibold ${isSelected ? 'bg-gold-500 text-navy-900' : 'bg-navy-900/10 text-navy-800'}">${count} ${count === 1 ? 'convidado' : 'convidados'}</span>
                               ${s.officialMission ? `<span class="px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 ${isSelected ? 'text-emerald-300' : 'text-emerald-700'}">Revelado ✓</span>` : ''}
                             </div>
                           </div>
-                          <button type="button" data-delete-session="${s.id}" title="Excluir sessão"
-                            class="shrink-0 p-2 rounded-lg transition ${isSelected ? 'text-slate-300 hover:bg-red-500/20 hover:text-red-300' : 'text-slate-400 hover:bg-red-50 hover:text-red-600'}">
+                          <button type="button" data-delete-session="${s.id}" title="Excluir sessão" aria-label="Excluir sessão"
+                            class="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition touch-manipulation ${isSelected ? 'text-slate-300 hover:bg-red-500/20 hover:text-red-300' : 'text-slate-400 hover:bg-red-50 hover:text-red-600'}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                           </button>
                         </div>
@@ -1478,48 +1447,48 @@
             </div>
 
             <!-- Coluna Direita: Detalhes da Sessão Selecionada -->
-            <div class="lg:col-span-7 space-y-6">
+            <div class="lg:col-span-7 space-y-5 sm:space-y-6">
               ${!activeSession ? `
-                <div class="bg-white rounded-2xl p-12 text-center border border-slate-200 shadow-sm">
+                <div class="bg-white rounded-2xl p-8 sm:p-12 text-center border border-slate-200 shadow-sm">
                   <p class="font-serif text-xl font-bold text-navy-900 mb-2">Selecione ou crie uma sessão</p>
                   <p class="text-slate-500 text-sm">Assim que uma sessão estiver ativa, você poderá abrir o QR Code, o Mapa Mundi ao vivo e revelar a missão oficial.</p>
                 </div>
               ` : `
                 <!-- Ações Rápidas da Sessão -->
-                <div class="bg-navy-900 text-white rounded-2xl p-6 shadow-lg border border-gold-500/30">
-                  <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
-                    <div>
-                      <p class="text-xs font-bold uppercase tracking-widest text-gold-400">Sessão Ativa</p>
-                      <h2 class="font-serif text-2xl sm:text-3xl font-bold mt-0.5">${escapeHtml(activeSession.coupleName)}</h2>
-                      ${activeSession.eventTitle ? `<p class="text-slate-300 text-sm mt-0.5">${escapeHtml(activeSession.eventTitle)}</p>` : ''}
+                <div class="bg-navy-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg border border-gold-500/30">
+                  <div class="flex items-start justify-between gap-3 mb-5">
+                    <div class="min-w-0">
+                      <p class="text-[11px] font-bold uppercase tracking-widest text-gold-400">Sessão Ativa</p>
+                      <h2 class="font-serif text-xl sm:text-3xl font-bold mt-0.5 break-words">${escapeHtml(activeSession.coupleName)}</h2>
+                      ${activeSession.eventTitle ? `<p class="text-slate-300 text-xs sm:text-sm mt-0.5">${escapeHtml(activeSession.eventTitle)}</p>` : ''}
                     </div>
-                    <div class="text-right bg-navy-800 px-4 py-2 rounded-xl border border-slate-700">
-                      <p class="text-2xl font-extrabold text-gold-400">${sessionGuesses.length}</p>
-                      <p class="text-[11px] uppercase tracking-wider text-slate-300">Convidados</p>
+                    <div class="shrink-0 text-center bg-navy-800 px-3.5 py-2 rounded-xl border border-slate-700">
+                      <p class="text-xl sm:text-2xl font-extrabold text-gold-400 leading-none">${sessionGuesses.length}</p>
+                      <p class="text-[10px] uppercase tracking-wider text-slate-300 mt-1">Convidados</p>
                     </div>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button id="btn-open-qr" class="px-4 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-900 font-bold text-sm transition shadow flex items-center justify-center gap-2">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                    <button id="btn-open-qr" class="px-4 py-3 min-h-[48px] rounded-xl bg-gold-500 hover:bg-gold-400 active:scale-[0.99] text-navy-900 font-bold text-sm transition shadow flex items-center justify-center gap-2 touch-manipulation">
                       <span>Abrir Tela do QR Code</span>
                     </button>
-                    <button id="btn-open-map" class="px-4 py-3 rounded-xl bg-white hover:bg-slate-100 text-navy-900 font-bold text-sm transition shadow flex items-center justify-center gap-2">
+                    <button id="btn-open-map" class="px-4 py-3 min-h-[48px] rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-navy-900 font-bold text-sm transition shadow flex items-center justify-center gap-2 touch-manipulation">
                       <span>Abrir Mapa Mundi ao Vivo</span>
                     </button>
-                    <button id="btn-open-guess" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-sm border border-slate-600 transition">
+                    <button id="btn-open-guess" class="px-4 py-3 min-h-[46px] rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-sm border border-slate-600 transition touch-manipulation">
                       Abrir Página de Palpites
                     </button>
-                    <button id="btn-copy-link" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-400 font-semibold text-sm border border-gold-500/40 transition">
+                    <button id="btn-copy-link" class="px-4 py-3 min-h-[46px] rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-400 font-semibold text-sm border border-gold-500/40 transition touch-manipulation">
                       Copiar Link dos Convidados
                     </button>
                   </div>
                 </div>
 
                 <!-- Revelar Missão Oficial -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border-2 border-gold-500/40">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-gold-500/40">
                   <div class="flex items-center justify-between gap-3 mb-3">
                     <div>
-                      <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+                      <h3 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
                         <span>🎉 Revelar Missão Oficial</span>
                       </h3>
                       <p class="text-xs text-slate-500">Ao confirmar, o Mapa Mundi ao vivo dá zoom até a missão, solta confetes e destaca quem acertou!</p>
@@ -1530,9 +1499,9 @@
                     <div class="mb-4 p-4 rounded-xl bg-amber-50 border border-gold-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <p class="text-xs font-bold uppercase tracking-wider text-gold-600">Missão Oficial Revelada</p>
-                        <p class="font-bold text-navy-900 text-base">${escapeHtml(activeSession.officialMission)}</p>
+                        <p class="font-bold text-navy-900 text-sm sm:text-base">${escapeHtml(activeSession.officialMission)}</p>
                       </div>
-                      <button id="btn-clear-reveal" class="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold shrink-0 transition">
+                      <button id="btn-clear-reveal" class="px-3.5 py-2.5 min-h-[40px] rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold shrink-0 transition touch-manipulation">
                         Limpar Revelação
                       </button>
                     </div>
@@ -1540,18 +1509,18 @@
 
                   <div class="flex flex-col sm:flex-row gap-3">
                     <div id="official-mission-ac" class="flex-1"></div>
-                    <button id="btn-reveal-mission" class="px-5 py-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-600 hover:to-gold-500 text-navy-900 font-bold text-sm shadow transition shrink-0">
+                    <button id="btn-reveal-mission" class="px-5 py-3 min-h-[48px] rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-600 hover:to-gold-500 active:scale-[0.99] text-navy-900 font-bold text-sm shadow transition shrink-0 touch-manipulation">
                       Revelar no Mapa
                     </button>
                   </div>
                 </div>
 
                 <!-- Lista de Palpites em Tempo Real -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
                   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <h3 class="text-lg font-bold text-navy-900">Palpites Recebidos (${sessionGuesses.length})</h3>
+                    <h3 class="text-base sm:text-lg font-bold text-navy-900">Palpites Recebidos (${sessionGuesses.length})</h3>
                     ${sessionGuesses.length > 0 ? `
-                      <button id="btn-clear-guesses" class="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline">
+                      <button id="btn-clear-guesses" class="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline py-1 touch-manipulation">
                         Limpar todos os palpites
                       </button>
                     ` : ''}
@@ -1569,7 +1538,7 @@
                         return `
                           <div class="py-3 flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                              <p class="font-bold text-sm text-navy-900 flex items-center gap-2">
+                              <p class="font-bold text-sm text-navy-900 flex flex-wrap items-center gap-2">
                                 <span>${escapeHtml(g.guestName)}</span>
                                 ${(hit1 || hit2) ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">ACERTOU! 🏆</span>' : ''}
                               </p>
@@ -1578,7 +1547,7 @@
                                 <p><span class="inline-block w-2 h-2 rounded-full bg-blue-600 mr-1.5"></span><strong>2º:</strong> ${escapeHtml(g.guess2)}</p>
                               </div>
                             </div>
-                            <button type="button" data-delete-guess="${g.id}" class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition" title="Remover palpite">
+                            <button type="button" data-delete-guess="${g.id}" class="shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition touch-manipulation" title="Remover palpite" aria-label="Remover palpite">
                               ✕
                             </button>
                           </div>
@@ -1593,7 +1562,6 @@
         </div>
       `;
 
-      // Eventos do formulário de criação de sessão
       const form = document.getElementById('create-session-form');
       form?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1611,7 +1579,6 @@
         }
       });
 
-      // Selecionar sessão
       root.querySelectorAll('[data-select-session]').forEach(el => {
         el.addEventListener('click', (e) => {
           if (e.target.closest('[data-delete-session]')) return;
@@ -1621,7 +1588,6 @@
         });
       });
 
-      // Excluir sessão
       root.querySelectorAll('[data-delete-session]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1650,10 +1616,10 @@
         document.getElementById('btn-open-guess')?.addEventListener('click', () => navigate('palpite', activeSession.id));
         document.getElementById('btn-copy-link')?.addEventListener('click', () => copyToClipboard(getGuestLink(activeSession.id)));
 
-        // Autocomplete para Revelar Missão Oficial
         const acContainer = document.getElementById('official-mission-ac');
         const officialAc = createMissionAutocomplete(acContainer, {
           placeholder: 'Pesquise a missão oficial do casal...',
+          sheetTitle: 'Missão Oficial do Casal',
           initialValue: activeSession.officialMission || ''
         });
 
@@ -1723,10 +1689,10 @@
 
       if (!session) {
         root.innerHTML = `
-          <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+          <div class="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 text-center">
             <h2 class="font-serif text-2xl font-bold text-navy-900 mb-2">Nenhuma sessão encontrada</h2>
-            <p class="text-slate-600 mb-6">Crie uma sessão no Painel de Admin para gerar o QR Code.</p>
-            <button id="go-admin" class="px-6 py-3 rounded-xl bg-navy-900 text-white font-semibold">Ir para o Painel de Admin</button>
+            <p class="text-slate-600 mb-6 text-sm sm:text-base">Crie uma sessão no Painel de Admin para gerar o QR Code.</p>
+            <button id="go-admin" class="px-6 py-3 min-h-[48px] rounded-xl bg-navy-900 text-white font-semibold touch-manipulation">Ir para o Painel de Admin</button>
           </div>
         `;
         document.getElementById('go-admin')?.addEventListener('click', () => navigate('admin'));
@@ -1737,78 +1703,74 @@
       const guestUrl = getGuestLink(session.id);
 
       root.innerHTML = `
-        <div class="flex-1 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden">
-          <!-- Decoração sutil -->
+        <div class="flex-1 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white flex flex-col items-center justify-center p-4 sm:p-10 relative overflow-hidden safe-bottom">
           <div class="absolute inset-0 pointer-events-none opacity-15" style="background-image: radial-gradient(#D4AF37 1px, transparent 1px); background-size: 28px 28px;"></div>
 
-          <div class="relative z-10 max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 gap-8 items-center bg-navy-900/70 backdrop-blur-md p-8 sm:p-10 rounded-3xl border border-gold-500/30 shadow-2xl animate-fade-up">
-            <!-- Texto e Informações -->
-            <div class="md:col-span-7 space-y-5 text-center md:text-left">
-              <span class="inline-block px-3.5 py-1 rounded-full bg-gold-500/20 border border-gold-500/40 text-gold-400 text-xs font-bold uppercase tracking-widest">
+          <div class="relative z-10 max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center bg-navy-900/75 backdrop-blur-md p-5 sm:p-10 rounded-3xl border border-gold-500/30 shadow-2xl animate-fade-up">
+            <div class="md:col-span-7 space-y-4 sm:space-y-5 text-center md:text-left">
+              <span class="inline-block px-3.5 py-1 rounded-full bg-gold-500/20 border border-gold-500/40 text-gold-400 text-[11px] sm:text-xs font-bold uppercase tracking-widest">
                 Abertura de Chamado Missionário
               </span>
-              <h1 class="font-serif text-4xl sm:text-5xl font-bold leading-tight text-white">
+              <h1 class="font-serif text-3xl sm:text-5xl font-bold leading-tight text-white break-words">
                 ${escapeHtml(session.coupleName)}
               </h1>
-              ${session.eventTitle ? `<p class="text-slate-300 text-lg">${escapeHtml(session.eventTitle)}</p>` : ''}
-              <p class="text-slate-200 text-base sm:text-lg leading-relaxed">
+              ${session.eventTitle ? `<p class="text-slate-300 text-sm sm:text-lg">${escapeHtml(session.eventTitle)}</p>` : ''}
+              <p class="text-slate-200 text-sm sm:text-lg leading-relaxed">
                 Aponte a câmera do seu celular para o <strong class="text-gold-400">QR Code</strong> e envie seus <strong class="text-gold-400">2 palpites</strong> de missão!
               </p>
 
-              <!-- Contador ao vivo -->
-              <div class="inline-flex items-center gap-4 bg-navy-800/90 border border-slate-700 px-5 py-3.5 rounded-2xl">
-                <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+              <div class="inline-flex items-center gap-3.5 bg-navy-800/90 border border-slate-700 px-4 sm:px-5 py-3 rounded-2xl">
+                <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                 <div class="text-left">
-                  <p class="text-2xl font-extrabold text-gold-400 leading-none">${guesses.length}</p>
-                  <p class="text-xs text-slate-300 uppercase tracking-wider mt-0.5">${guesses.length === 1 ? 'Convidado já palpitou' : 'Convidados já palpitaram'}</p>
+                  <p class="text-xl sm:text-2xl font-extrabold text-gold-400 leading-none">${guesses.length}</p>
+                  <p class="text-[11px] sm:text-xs text-slate-300 uppercase tracking-wider mt-0.5">${guesses.length === 1 ? 'Convidado já palpitou' : 'Convidados já palpitaram'}</p>
                 </div>
               </div>
 
-              <!-- Ações -->
-              <div class="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
-                <button id="qr-go-map" class="px-6 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-900 font-bold text-sm shadow-lg transition">
+              <div class="flex flex-col sm:flex-row sm:flex-wrap justify-center md:justify-start gap-2.5 sm:gap-3 pt-1">
+                <button id="qr-go-map" class="w-full sm:w-auto px-6 py-3.5 min-h-[48px] rounded-xl bg-gold-500 hover:bg-gold-400 active:scale-[0.99] text-navy-900 font-bold text-sm shadow-lg transition touch-manipulation">
                   Ir para o Mapa Mundi ao Vivo →
                 </button>
-                <button id="qr-copy-link" class="px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 font-semibold text-sm transition">
-                  Copiar Link
-                </button>
-                <button id="qr-fullscreen" class="px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-slate-600 font-semibold text-sm transition">
-                  Tela Cheia
-                </button>
+                <div class="grid grid-cols-2 sm:flex gap-2.5">
+                  <button id="qr-copy-link" class="px-4 py-3 min-h-[46px] rounded-xl bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 font-semibold text-sm transition touch-manipulation">
+                    Copiar Link
+                  </button>
+                  <button id="qr-fullscreen" class="px-4 py-3 min-h-[46px] rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-slate-600 font-semibold text-sm transition touch-manipulation">
+                    Tela Cheia
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- QR Code Grande -->
             <div class="md:col-span-5 flex flex-col items-center">
-              <div class="bg-white p-5 rounded-3xl shadow-2xl border-4 border-gold-500/60">
+              <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-2xl border-4 border-gold-500/60">
                 <div id="main-qrcode"></div>
               </div>
-              <p class="mt-3 text-xs text-slate-400 break-all text-center max-w-xs">${escapeHtml(guestUrl)}</p>
+              <p class="mt-3 text-[11px] sm:text-xs text-slate-400 break-all text-center max-w-xs">${escapeHtml(guestUrl)}</p>
             </div>
           </div>
 
-          <!-- Opção discreta para ajustar URL base -->
-          <div class="relative z-10 mt-6 max-w-2xl w-full text-center">
-            <details class="inline-block text-left">
-              <summary class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer select-none">Ajustar URL base do QR Code (se hospedado em outro domínio)</summary>
-              <div class="mt-2 flex gap-2 bg-navy-900/90 p-2 rounded-xl border border-slate-700">
-                <input id="input-base-url" type="text" value="${escapeHtml(state.customBaseUrl)}"
-                  class="px-3 py-1.5 rounded-lg bg-navy-800 text-white text-xs border border-slate-600 w-72 sm:w-96 focus:outline-none focus:border-gold-500" />
-                <button id="btn-save-base-url" class="px-3 py-1.5 rounded-lg bg-gold-500 text-navy-900 text-xs font-bold">Atualizar</button>
+          <div class="relative z-10 mt-5 max-w-xl w-full text-center px-1">
+            <details class="w-full text-left">
+              <summary class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer select-none text-center py-1">Ajustar URL base do QR Code (se hospedado em outro domínio)</summary>
+              <div class="mt-2 flex flex-col sm:flex-row gap-2 bg-navy-900/90 p-2.5 rounded-xl border border-slate-700">
+                <input id="input-base-url" type="url" value="${escapeHtml(state.customBaseUrl)}"
+                  class="flex-1 min-w-0 px-3 py-2.5 min-h-[44px] rounded-lg bg-navy-800 text-white text-base sm:text-xs border border-slate-600 focus:outline-none focus:border-gold-500" />
+                <button id="btn-save-base-url" class="px-4 py-2.5 min-h-[44px] rounded-lg bg-gold-500 text-navy-900 text-xs font-bold shrink-0 touch-manipulation">Atualizar</button>
               </div>
             </details>
           </div>
         </div>
       `;
 
-      // Gerar QR Code nítido
       const qrContainer = document.getElementById('main-qrcode');
       if (qrContainer && typeof QRCode !== 'undefined') {
         qrContainer.innerHTML = '';
+        const qrSize = window.innerWidth < 400 ? 196 : 240;
         new QRCode(qrContainer, {
           text: guestUrl,
-          width: 240,
-          height: 240,
+          width: qrSize,
+          height: qrSize,
           colorDark: "#0F172A",
           colorLight: "#FFFFFF",
           correctLevel: QRCode.CorrectLevel.H
@@ -1832,19 +1794,18 @@
     }
 
     // -------------------------------------------------------------------------
-    // PÁGINA 3: PALPITES DOS CONVIDADOS (#palpite?session=ID)
+    // PÁGINA 3: PALPITES DOS CONVIDADOS (#palpite?session=ID) — MOBILE-FIRST
     // -------------------------------------------------------------------------
     function renderGuessPage(submittedData = null) {
       const root = document.getElementById('app-root');
       const sessionId = state.routeSessionId;
       const session = sessionId ? getSessionById(sessionId) : null;
 
-      // Caso acesse #palpite sem ID de sessão válido
       if (!session) {
         const sortedSessions = [...state.sessions].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
         root.innerHTML = `
-          <div class="flex-1 flex items-center justify-center p-4 sm:p-8">
-            <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 animate-fade-up">
+          <div class="flex-1 flex items-start sm:items-center justify-center px-3.5 py-6 sm:p-8 safe-bottom">
+            <div class="max-w-md w-full bg-white rounded-3xl p-5 sm:p-8 shadow-xl border border-slate-200 animate-fade-up">
               <div class="text-center mb-6">
                 <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-gold-600 text-xs font-bold uppercase tracking-wider mb-2">Convidados</span>
                 <h1 class="font-serif text-2xl font-bold text-navy-900">Selecione o Evento</h1>
@@ -1854,12 +1815,12 @@
               ${sortedSessions.length > 0 ? `
                 <div class="space-y-2.5 mb-6">
                   ${sortedSessions.map(s => `
-                    <button type="button" data-pick-session="${s.id}" class="w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-gold-500 hover:bg-amber-50/50 transition flex items-center justify-between">
-                      <div>
-                        <p class="font-bold text-navy-900">${escapeHtml(s.coupleName)}</p>
-                        ${s.eventTitle ? `<p class="text-xs text-slate-500">${escapeHtml(s.eventTitle)}</p>` : ''}
+                    <button type="button" data-pick-session="${s.id}" class="w-full text-left p-4 min-h-[60px] rounded-2xl border border-slate-200 hover:border-gold-500 active:bg-amber-50 hover:bg-amber-50/50 transition flex items-center justify-between gap-3 touch-manipulation">
+                      <div class="min-w-0">
+                        <p class="font-bold text-navy-900 truncate">${escapeHtml(s.coupleName)}</p>
+                        ${s.eventTitle ? `<p class="text-xs text-slate-500 truncate">${escapeHtml(s.eventTitle)}</p>` : ''}
                       </div>
-                      <span class="text-gold-600 font-bold">→</span>
+                      <span class="text-gold-600 font-bold text-lg shrink-0">→</span>
                     </button>
                   `).join('')}
                 </div>
@@ -1868,8 +1829,8 @@
               `}
 
               <form id="manual-session-form" class="flex gap-2">
-                <input id="manual-session-code" type="text" placeholder="Código da sessão..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500" />
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-navy-900 text-white text-sm font-semibold">Entrar</button>
+                <input id="manual-session-code" type="text" placeholder="Código da sessão..." class="flex-1 min-w-0 px-3.5 py-3 min-h-[48px] rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-gold-500" />
+                <button type="submit" class="px-5 py-3 min-h-[48px] rounded-xl bg-navy-900 text-white text-sm font-semibold shrink-0 touch-manipulation">Entrar</button>
               </form>
             </div>
           </div>
@@ -1886,33 +1847,38 @@
         return;
       }
 
-      // Tela de confirmação após envio
       if (submittedData) {
         root.innerHTML = `
-          <div class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-cream">
-            <div class="max-w-md w-full bg-white rounded-3xl p-7 sm:p-8 shadow-xl border-2 border-gold-500/40 text-center animate-fade-up">
-              <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-4">✓</div>
+          <div class="flex-1 flex items-start sm:items-center justify-center px-3.5 py-6 sm:p-8 bg-cream safe-bottom">
+            <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-gold-500/40 text-center animate-fade-up">
+              <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mb-4 shadow-inner">✓</div>
               <p class="text-xs font-bold uppercase tracking-widest text-gold-600">Palpites Registrados!</p>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy-900 mt-1 mb-2">Obrigado, ${escapeHtml(submittedData.guestName)}!</h2>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy-900 mt-1 mb-2 leading-tight">Obrigado, ${escapeHtml(submittedData.guestName)}!</h2>
               <p class="text-sm text-slate-600 mb-6">Seus palpites para <strong>${escapeHtml(session.coupleName)}</strong> já apareceram no Mapa Mundi ao vivo!</p>
 
               <div class="text-left space-y-3 bg-cream p-4 rounded-2xl border border-slate-200 mb-6">
-                <div>
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-gold-600">1º Palpite</span>
-                  <p class="font-semibold text-navy-900 text-sm">${escapeHtml(submittedData.guess1)}</p>
+                <div class="flex items-start gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-gold-500 mt-1.5 shrink-0"></span>
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-gold-600 block">1º Palpite</span>
+                    <p class="font-semibold text-navy-900 text-sm leading-snug">${escapeHtml(submittedData.guess1)}</p>
+                  </div>
                 </div>
-                <div class="border-t border-slate-200 pt-2.5">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">2º Palpite</span>
-                  <p class="font-semibold text-navy-900 text-sm">${escapeHtml(submittedData.guess2)}</p>
+                <div class="border-t border-slate-200 pt-2.5 flex items-start gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 mt-1.5 shrink-0"></span>
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600 block">2º Palpite</span>
+                    <p class="font-semibold text-navy-900 text-sm leading-snug">${escapeHtml(submittedData.guess2)}</p>
+                  </div>
                 </div>
               </div>
 
               <div class="space-y-3">
-                <button id="btn-view-live-map" class="w-full py-3.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow transition">
+                <button id="btn-view-live-map" class="w-full py-3.5 min-h-[52px] rounded-xl bg-navy-900 hover:bg-navy-800 active:scale-[0.98] text-white font-bold text-base sm:text-sm shadow-lg transition touch-manipulation">
                   Ver Mapa Mundi ao Vivo
                 </button>
-                <button id="btn-another-guest" class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 font-semibold text-sm transition">
-                  Registrar Outro Convidado
+                <button id="btn-another-guest" class="w-full py-3 min-h-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-navy-900 font-semibold text-sm transition touch-manipulation">
+                  Registrar Outro Convidado (Família)
                 </button>
               </div>
             </div>
@@ -1923,45 +1889,48 @@
         return;
       }
 
-      // Formulário mobile-first de palpites
       root.innerHTML = `
-        <div class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-cream">
-          <div class="max-w-lg w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 animate-fade-up">
+        <div class="flex-1 flex items-start sm:items-center justify-center px-3.5 py-5 sm:p-8 bg-cream safe-bottom">
+          <div class="max-w-lg w-full bg-white rounded-3xl p-5 sm:p-8 shadow-xl border border-slate-200/90 animate-fade-up">
             <div class="text-center mb-6">
               <span class="inline-block px-3 py-1 rounded-full bg-navy-900 text-gold-400 text-[11px] font-bold uppercase tracking-widest mb-2">
                 Abertura de Chamado
               </span>
-              <h1 class="font-serif text-3xl font-bold text-navy-900">${escapeHtml(session.coupleName)}</h1>
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-navy-900 leading-tight">${escapeHtml(session.coupleName)}</h1>
               ${session.eventTitle ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(session.eventTitle)}</p>` : ''}
-              <p class="text-sm text-slate-600 mt-2">Para onde você acha que eles serão chamados? Escolha <strong>2 missões</strong>!</p>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">Para onde você acha que eles serão chamados? Escolha <strong class="text-navy-900">2 missões</strong> da lista!</p>
             </div>
 
-            <form id="guest-guess-form" class="space-y-5">
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Seu Nome *</label>
-                <input id="guest-name-input" type="text" required maxlength="60" placeholder="Ex.: Maria Clara"
-                  class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-navy-900 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition shadow-sm" />
+            <form id="guest-guess-form" class="space-y-4 sm:space-y-5">
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-cream/70 border border-slate-200/80">
+                <label for="guest-name-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">1. Seu Nome *</label>
+                <input id="guest-name-input" type="text" required maxlength="60" autocomplete="name" placeholder="Ex.: Maria Clara"
+                  class="w-full px-4 py-3.5 sm:py-3 min-h-[48px] rounded-xl border border-slate-300 bg-white text-navy-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition shadow-sm" />
               </div>
 
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-gold-600 mb-1.5 flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-gold-500 inline-block"></span>
-                  1º Palpite de Missão *
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-amber-50/40 border border-gold-500/30">
+                <label class="block text-xs font-bold uppercase tracking-wider text-gold-600 mb-2 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-gold-500 inline-block shadow-sm"></span>
+                  2. 1º Palpite de Missão *
                 </label>
                 <div id="ac-guess-1"></div>
               </div>
 
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1.5 flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
-                  2º Palpite de Missão *
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-blue-50/40 border border-blue-200/70">
+                <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-2 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block shadow-sm"></span>
+                  3. 2º Palpite de Missão *
                 </label>
                 <div id="ac-guess-2"></div>
               </div>
 
-              <button id="submit-guess-btn" type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-navy-900 to-navy-800 hover:from-navy-800 hover:to-navy-700 text-white font-bold text-base shadow-lg transition flex items-center justify-center gap-2">
+              <button id="submit-guess-btn" type="submit" class="w-full py-4 min-h-[54px] rounded-2xl bg-gradient-to-r from-navy-900 to-navy-800 hover:from-navy-800 hover:to-navy-700 active:scale-[0.98] text-white font-bold text-base shadow-lg transition flex items-center justify-center gap-2 touch-manipulation">
                 <span>Enviar Meus Palpites</span>
               </button>
+
+              <p class="text-center text-[11px] text-slate-400">
+                Seus palpites aparecem ao vivo no telão assim que você enviar.
+              </p>
             </form>
           </div>
         </div>
@@ -1971,13 +1940,15 @@
       let guess2Val = '';
 
       const ac1 = createMissionAutocomplete(document.getElementById('ac-guess-1'), {
-        placeholder: 'Digite para buscar a 1ª missão...',
+        placeholder: 'Toque para buscar a 1ª missão...',
+        sheetTitle: '1º Palpite de Missão',
         onSelect: (val) => { guess1Val = val; },
         excludeMission: () => guess2Val
       });
 
       const ac2 = createMissionAutocomplete(document.getElementById('ac-guess-2'), {
-        placeholder: 'Digite para buscar a 2ª missão...',
+        placeholder: 'Toque para buscar a 2ª missão...',
+        sheetTitle: '2º Palpite de Missão',
         onSelect: (val) => { guess2Val = val; },
         excludeMission: () => guess1Val
       });
@@ -2026,36 +1997,39 @@
     // -------------------------------------------------------------------------
     function resizeMapStage() {
       const container = document.getElementById('live-map-container');
-      const stage = document.getElementById('map-stage');
-      if (!container || !stage) return;
+      if (!container) return;
 
       const isFull = !!document.fullscreenElement;
-      container.style.height = isFull ? '100vh' : 'calc(100vh - 3.5rem)';
-
-      const availW = container.clientWidth;
-      const availH = container.clientHeight;
-      if (!availW || !availH) return;
-
-      const targetRatio = MAP_WIDTH / MAP_HEIGHT;
-      let stageW;
-      let stageH;
-      if (availW / availH > targetRatio) {
-        stageH = availH;
-        stageW = stageH * targetRatio;
-      } else {
-        stageW = availW;
-        stageH = stageW / targetRatio;
-      }
-
-      stage.style.width = `${Math.floor(stageW)}px`;
-      stage.style.height = `${Math.floor(stageH)}px`;
+      container.style.height = isFull ? '100dvh' : 'calc(100dvh - 3.5rem)';
 
       if (state.activePopoverMission) {
         positionMissionPopover(state.activePopoverMission);
       }
     }
 
-    // Easing cinematográfico para Zoom In / Zoom Out
+    function updateSidebarUI() {
+      const sb = document.getElementById('map-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const btn = document.getElementById('btn-toggle-sidebar');
+      if (!sb) return;
+
+      if (state.sidebarOpen) {
+        sb.classList.remove('translate-y-full', 'lg:translate-x-[120%]', 'pointer-events-none');
+        sb.classList.add('translate-y-0', 'lg:translate-x-0');
+        if (backdrop) backdrop.classList.remove('hidden');
+      } else {
+        sb.classList.add('translate-y-full', 'lg:translate-x-[120%]', 'pointer-events-none');
+        sb.classList.remove('translate-y-0', 'lg:translate-x-0');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+
+      if (btn) {
+        btn.innerHTML = state.sidebarOpen
+          ? '<span>Fechar Painel</span>'
+          : '<span>Ranking &amp; Lista</span>';
+      }
+    }
+
     function easeInOutCubic(t) {
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
@@ -2065,54 +2039,54 @@
       const svg = document.getElementById('world-svg');
       if (!svg) return;
 
-      const pinScale = 1 / Math.pow(zoom, 0.78);
-      const labelScale = 1 / Math.pow(zoom, 0.85);
-      const borderScale = 1 / Math.pow(zoom, 0.75);
+      const pinScale = 1 / Math.pow(zoom, 0.72);
+      const labelScale = 1 / Math.pow(zoom, 0.80);
+      const borderScale = 1 / Math.pow(zoom, 0.72);
 
       // 1. Espessura nítida das fronteiras
       svg.querySelectorAll('.world-border-path').forEach(p => {
-        p.setAttribute('stroke-width', (0.75 * borderScale).toFixed(3));
+        p.setAttribute('stroke-width', (0.85 * borderScale).toFixed(3));
       });
       svg.querySelectorAll('.br-state-path').forEach(p => {
-        p.setAttribute('stroke-width', (0.65 * borderScale).toFixed(3));
+        p.setAttribute('stroke-width', (0.80 * borderScale).toFixed(3));
       });
 
       // 2. Rótulos dos países
       svg.querySelectorAll('.country-label-text').forEach(t => {
         const tier = Number(t.getAttribute('data-tier') || '2');
         const isBrazil = t.getAttribute('data-is-brazil') === '1';
-        const baseSize = Number(t.getAttribute('data-base-size') || '8');
-        const fontSize = Math.max(2.1, baseSize * labelScale);
+        const baseSize = Number(t.getAttribute('data-base-size') || '9');
+        const fontSize = Math.max(2.6, baseSize * labelScale);
         t.setAttribute('font-size', fontSize.toFixed(2));
         t.setAttribute('stroke-width', (fontSize * 0.28).toFixed(2));
 
-        let opacity = 0.88;
-        if (isBrazil && zoom >= 2.1) {
+        let opacity = 0.90;
+        if (isBrazil && zoom >= 1.9) {
           opacity = 0; // Oculta "BRASIL" de perto para destacar os 27 estados
         } else if (tier === 3) {
-          opacity = zoom >= 1.55 ? 0.92 : 0.62;
+          opacity = zoom >= 1.5 ? 0.95 : 0.65;
         }
         t.setAttribute('opacity', opacity.toFixed(2));
       });
 
       // 3. Estados do Brasil (UF na visão mundial -> Nome completo + UF ao dar zoom)
-      const showDetailedBrazil = zoom >= 2.1;
+      const showDetailedBrazil = zoom >= 1.9;
       svg.querySelectorAll('.br-uf-label').forEach(t => {
-        const fontSize = Math.max(2.0, 6.2 * labelScale);
+        const fontSize = Math.max(2.4, 7.2 * labelScale);
         t.setAttribute('font-size', fontSize.toFixed(2));
         t.setAttribute('stroke-width', (fontSize * 0.28).toFixed(2));
-        t.setAttribute('opacity', showDetailedBrazil ? '0' : '0.68');
+        t.setAttribute('opacity', showDetailedBrazil ? '0' : '0.72');
       });
 
       svg.querySelectorAll('.br-full-label').forEach(t => {
-        const fontSize = Math.max(2.4, 9.2 * labelScale);
+        const fontSize = Math.max(3.0, 10.5 * labelScale);
         t.setAttribute('font-size', fontSize.toFixed(2));
         t.setAttribute('stroke-width', (fontSize * 0.28).toFixed(2));
-        t.setAttribute('opacity', showDetailedBrazil ? '0.92' : '0');
+        t.setAttribute('opacity', showDetailedBrazil ? '0.94' : '0');
       });
 
       // 4. Todas as 27 capitais brasileiras
-      const capScale = 1 / Math.pow(zoom, 0.84);
+      const capScale = 1 / Math.pow(zoom, 0.80);
       svg.querySelectorAll('.br-cap-group').forEach(g => {
         const cx = g.getAttribute('data-cx');
         const cy = g.getAttribute('data-cy');
@@ -2121,21 +2095,24 @@
         if (showDetailedBrazil) {
           g.setAttribute('opacity', '0.98');
         } else {
-          g.setAttribute('opacity', isMajor ? '0.72' : '0');
+          g.setAttribute('opacity', isMajor ? '0.78' : '0');
         }
       });
 
-      // 5. Bolinhas e rótulos dos convidados (proporcionais mesmo em zoom 5.5x)
+      // 5. Bolinhas e rótulos dos convidados (proporcionais em qualquer zoom)
       svg.querySelectorAll('.svg-pin-group, .svg-official-group').forEach(g => {
         const px = g.getAttribute('data-x');
         const py = g.getAttribute('data-y');
         g.setAttribute('transform', `translate(${px}, ${py}) scale(${pinScale.toFixed(4)})`);
       });
 
-      // 6. Destaque do botão "Zoom Out (Visão Mundial)" quando estiver com zoom ativo
+      // 6. Destaque do botão "Zoom Out (Visão Mundial)" e cursor de arraste quando houver zoom ativo
+      const isZoomed = zoom > 1.08;
+      svg.classList.toggle('is-zoomed', isZoomed);
+
       const zoomOutBtn = document.getElementById('btn-zoom-out');
       if (zoomOutBtn) {
-        if (zoom > 1.08) {
+        if (isZoomed) {
           zoomOutBtn.classList.remove('bg-white/95', 'hover:bg-white', 'text-navy-900', 'border-slate-200');
           zoomOutBtn.classList.add('bg-navy-900', 'hover:bg-navy-800', 'text-gold-400', 'border-gold-500');
         } else {
@@ -2199,7 +2176,7 @@
       return { x, y, w, h };
     }
 
-    function zoomToCoordinates(lat, lng, targetZoom = 4.5, durationMs = 900) {
+    function zoomToCoordinates(lat, lng, targetZoom = 4.2, durationMs = 900) {
       const [cx, cy] = project(lat, lng);
       const targetVb = buildClampedViewBox(cx, cy, targetZoom);
       animateViewBox(targetVb, durationMs);
@@ -2228,14 +2205,14 @@
         n.includes('nigeria') ||
         n.includes('gana')
       ) {
-        return 5.5;
+        return 5.0;
       }
-      return 4.5;
+      return 4.0;
     }
 
     function zoomToBrazil() {
       closeMissionPopover();
-      zoomToCoordinates(-14.2, -51.8, 3.45, 850);
+      zoomToCoordinates(-14.2, -51.8, 3.25, 850);
     }
 
     function resetWorldZoom() {
@@ -2262,17 +2239,16 @@
         el => el.getAttribute('data-mission-pin') === missionName
       );
       if (targetGroup) {
-        const r = Number(targetGroup.getAttribute('data-base-r') || '6');
+        const r = Number(targetGroup.getAttribute('data-base-r') || '9.5');
         const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         ring.setAttribute('class', 'pin-pulse-ring');
         ring.setAttribute('cx', '0');
         ring.setAttribute('cy', '0');
-        ring.setAttribute('r', (r + 1.5).toFixed(1));
+        ring.setAttribute('r', (r + 2).toFixed(1));
         ring.setAttribute('fill', 'none');
         ring.setAttribute('stroke', '#D4AF37');
-        ring.setAttribute('stroke-width', '2.5');
+        ring.setAttribute('stroke-width', '3');
         targetGroup.insertBefore(ring, targetGroup.firstChild);
-        // Move o grupo destacado para o topo da camada de pinos
         targetGroup.parentNode?.appendChild(targetGroup);
       }
 
@@ -2289,25 +2265,43 @@
       const mission = MISSION_BY_NAME.get(missionName);
       if (!container || !svgEl || !popover || !mission || popover.classList.contains('hidden')) return;
 
+      if (window.innerWidth < 640) {
+        popover.style.left = '';
+        popover.style.top = '';
+        return;
+      }
+
       const contRect = container.getBoundingClientRect();
-      const svgRect = svgEl.getBoundingClientRect();
-      const vb = state.viewBox;
+      const ctm = svgEl.getScreenCTM();
       const [mx, my] = project(mission.lat, mission.lng);
 
-      const pinCenterX = (svgRect.left - contRect.left) + ((mx - vb.x) / vb.w) * svgRect.width;
-      const pinCenterY = (svgRect.top - contRect.top) + ((my - vb.y) / vb.h) * svgRect.height;
+      let pinCenterX;
+      let pinCenterY;
+      if (ctm && typeof svgEl.createSVGPoint === 'function') {
+        const pt = svgEl.createSVGPoint();
+        pt.x = mx;
+        pt.y = my;
+        const screenPt = pt.matrixTransform(ctm);
+        pinCenterX = screenPt.x - contRect.left;
+        pinCenterY = screenPt.y - contRect.top;
+      } else {
+        const svgRect = svgEl.getBoundingClientRect();
+        const vb = state.viewBox;
+        pinCenterX = (svgRect.left - contRect.left) + ((mx - vb.x) / vb.w) * svgRect.width;
+        pinCenterY = (svgRect.top - contRect.top) + ((my - vb.y) / vb.h) * svgRect.height;
+      }
 
-      const popW = popover.offsetWidth || 280;
-      const popH = popover.offsetHeight || 175;
+      const popW = popover.offsetWidth || 288;
+      const popH = popover.offsetHeight || 180;
       const margin = 14;
-      const rightLimit = state.sidebarOpen && contRect.width > 900 ? contRect.width - 344 : contRect.width - margin;
+      const rightLimit = state.sidebarOpen && contRect.width >= 1024 ? contRect.width - 312 : contRect.width - margin;
 
       let left = pinCenterX - (popW / 2);
       left = Math.max(margin, Math.min(left, Math.max(margin, rightLimit - popW)));
 
-      let top = pinCenterY - popH - 26;
+      let top = pinCenterY - popH - 30;
       if (top < margin) {
-        top = pinCenterY + 26;
+        top = pinCenterY + 30;
       }
       top = Math.max(margin, Math.min(top, contRect.height - popH - margin));
 
@@ -2330,19 +2324,19 @@
       popover.innerHTML = `
         <div class="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-slate-200">
           <div class="min-w-0">
-            <p class="font-bold text-navy-900 text-xs sm:text-sm leading-snug">${escapeHtml(mission.name)}</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">${entries.length} ${entries.length === 1 ? 'palpite registrado' : 'palpites registrados'}</p>
+            <p class="font-bold text-navy-900 text-sm leading-snug">${escapeHtml(mission.name)}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${entries.length} ${entries.length === 1 ? 'palpite registrado' : 'palpites registrados'}</p>
           </div>
-          <button type="button" id="close-popover-btn" class="shrink-0 w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs flex items-center justify-center transition" aria-label="Fechar">✕</button>
+          <button type="button" id="close-popover-btn" class="shrink-0 w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 text-xs flex items-center justify-center transition" aria-label="Fechar">✕</button>
         </div>
-        <ul class="space-y-1.5 max-h-44 overflow-y-auto pr-1 text-xs">
+        <ul class="space-y-1.5 max-h-44 overflow-y-auto pr-1 text-xs sm:text-sm">
           ${entries.map(e => `
             <li class="flex items-center justify-between gap-2 py-0.5">
               <span class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${e.order === 1 ? 'bg-gold-500' : 'bg-blue-600'}"></span>
+                <span class="w-3 h-3 rounded-full shrink-0 ${e.order === 1 ? 'bg-gold-500' : 'bg-blue-600'}"></span>
                 <strong class="text-navy-900 truncate">${escapeHtml(e.guestName)}</strong>
               </span>
-              <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${e.order === 1 ? 'bg-amber-100 text-gold-600' : 'bg-blue-100 text-blue-700'}">${e.order}º palpite</span>
+              <span class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold ${e.order === 1 ? 'bg-amber-100 text-gold-600' : 'bg-blue-100 text-blue-700'}">${e.order}º palpite</span>
             </li>
           `).join('')}
         </ul>
@@ -2360,6 +2354,10 @@
     function zoomToMission(missionName) {
       const mission = MISSION_BY_NAME.get(missionName);
       if (!mission) return;
+      if (window.innerWidth < 1024 && state.sidebarOpen) {
+        state.sidebarOpen = false;
+        updateSidebarUI();
+      }
       const targetZoom = getTargetZoomForMission(mission);
       zoomToCoordinates(mission.lat, mission.lng, targetZoom, 900);
       openMissionPopover(missionName);
@@ -2372,10 +2370,10 @@
 
       if (!session) {
         root.innerHTML = `
-          <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+          <div class="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 text-center">
             <h2 class="font-serif text-2xl font-bold text-navy-900 mb-2">Nenhuma sessão ativa</h2>
-            <p class="text-slate-600 mb-6">Crie uma sessão no Painel de Admin para visualizar o Mapa Mundi ao vivo.</p>
-            <button id="map-go-admin" class="px-6 py-3 rounded-xl bg-navy-900 text-white font-semibold">Ir para o Admin</button>
+            <p class="text-slate-600 mb-6 text-sm sm:text-base">Crie uma sessão no Painel de Admin para visualizar o Mapa Mundi ao vivo.</p>
+            <button id="map-go-admin" class="px-6 py-3 min-h-[48px] rounded-xl bg-navy-900 text-white font-semibold touch-manipulation">Ir para o Admin</button>
           </div>
         `;
         document.getElementById('map-go-admin')?.addEventListener('click', () => navigate('admin'));
@@ -2395,14 +2393,15 @@
       state.lastRevealedMission = null;
       state.viewBox = { x: 0, y: 0, w: MAP_WIDTH, h: MAP_HEIGHT };
       state.currentZoom = 1;
+      state.sidebarOpen = window.innerWidth >= 1024;
 
       const initialWorldMarkup = state.detailedWorldSvg || OFFLINE_WORLD_SVG;
       const initialBrazilMarkup = state.detailedBrazilSvg || OFFLINE_BRAZIL_SVG;
 
       root.innerHTML = `
-        <div id="live-map-container" data-session-id="${session.id}" class="ocean-backdrop relative flex-1 w-full h-[calc(100vh-3.5rem)] overflow-hidden flex items-center justify-center ${state.showLabels ? '' : 'labels-hidden'} ${state.showMapLabels ? '' : 'map-labels-hidden'}">
-          <!-- Palco Fixo 1600x840 do Mapa Mundi Vetorial de Alta Definição -->
-          <div id="map-stage" class="relative shrink-0 select-none">
+        <div id="live-map-container" data-session-id="${session.id}" class="ocean-backdrop relative flex-1 w-full h-[calc(100dvh-3.5rem)] overflow-hidden flex items-center justify-center ${state.showLabels ? '' : 'labels-hidden'} ${state.showMapLabels ? '' : 'map-labels-hidden'}">
+          <!-- Palco Fluido 100% do Mapa Mundi Vetorial -->
+          <div id="map-stage" class="relative select-none">
             <svg id="world-svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" class="w-full h-full block" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <linearGradient id="ocean-grad" x1="0" y1="0" x2="0" y2="1">
@@ -2429,7 +2428,7 @@
                   <stop offset="100%" stop-color="#B45309" />
                 </radialGradient>
                 <filter id="pin-shadow" x="-40%" y="-40%" width="180%" height="180%">
-                  <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#0F172A" flood-opacity="0.38" />
+                  <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0F172A" flood-opacity="0.42" />
                 </filter>
               </defs>
 
@@ -2440,9 +2439,9 @@
               <g id="world-graticule">${GRATICULE_SVG}</g>
 
               <!-- Países do mundo -->
-              <g id="world-land-layer" style="filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.08));">${initialWorldMarkup}</g>
+              <g id="world-land-layer" style="filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.10));">${initialWorldMarkup}</g>
 
-              <!-- 27 Estados do Brasil com destaque cartográfico suave -->
+              <!-- 27 Estados do Brasil -->
               <g id="brazil-states-layer">${initialBrazilMarkup}</g>
 
               <!-- Nomes dos países em português -->
@@ -2459,86 +2458,111 @@
             </svg>
           </div>
 
-          <!-- Popover Flutuante de Detalhes da Missão -->
-          <div id="map-popover" class="hidden absolute z-[550] w-64 sm:w-72 bg-white/98 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-gold-500/50 animate-fade-up"></div>
+          <!-- Popover Flutuante de Detalhes -->
+          <div id="map-popover" class="hidden absolute left-3 right-3 bottom-20 sm:left-auto sm:right-auto sm:bottom-auto z-[550] sm:w-80 bg-white/98 backdrop-blur-md rounded-2xl p-4 shadow-2xl border border-gold-500/50 animate-fade-up"></div>
 
-          <!-- Cabeçalho Flutuante Superior Esquerdo -->
-          <div class="absolute top-4 left-4 z-[500] max-w-[calc(100%-2rem)] sm:max-w-md pointer-events-auto">
-            <div class="bg-navy-900/90 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-xl border border-gold-500/40">
-              <div class="flex items-center gap-3">
+          <!-- Barra HUD Superior Unificada (Legenda Ampliada e de Fácil Leitura) -->
+          <div class="absolute top-3 inset-x-3 sm:top-4 sm:inset-x-4 z-[510] flex items-start justify-between gap-2 pointer-events-none">
+            <!-- Cartão do Casal + Estatísticas + Legenda Maior -->
+            <div class="pointer-events-auto bg-navy-900/94 backdrop-blur-md text-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-2xl shadow-xl border border-gold-500/50 min-w-0 max-w-[calc(100%-7.5rem)] sm:max-w-lg">
+              <div class="flex items-center gap-3 sm:gap-4">
                 <div class="min-w-0">
-                  <p class="text-[10px] font-bold uppercase tracking-widest text-gold-400">Mapa de Palpites ao Vivo</p>
-                  <h1 class="font-serif text-lg sm:text-xl font-bold truncate">${escapeHtml(session.coupleName)}</h1>
+                  <p class="hidden sm:block text-[11px] font-bold uppercase tracking-widest text-gold-400">Mapa de Palpites ao Vivo</p>
+                  <h1 class="font-serif text-base sm:text-2xl font-bold truncate leading-tight">${escapeHtml(session.coupleName)}</h1>
                 </div>
-                <div class="flex items-center gap-2 shrink-0 pl-2 border-l border-slate-700">
-                  <div class="text-center px-2">
-                    <p id="map-stat-guests" class="text-lg font-extrabold text-gold-400 leading-none">0</p>
-                    <p class="text-[9px] uppercase text-slate-300">Convidados</p>
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0 pl-2.5 sm:pl-3 border-l border-slate-700">
+                  <div class="text-center px-1 sm:px-2">
+                    <p id="map-stat-guests" class="text-lg sm:text-2xl font-extrabold text-gold-400 leading-none">0</p>
+                    <p class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-300 mt-1">Convidados</p>
                   </div>
-                  <div class="text-center px-2">
-                    <p id="map-stat-guesses" class="text-lg font-extrabold text-white leading-none">0</p>
-                    <p class="text-[9px] uppercase text-slate-300">Palpites</p>
+                  <div class="text-center px-1 sm:px-2">
+                    <p id="map-stat-guesses" class="text-lg sm:text-2xl font-extrabold text-white leading-none">0</p>
+                    <p class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-300 mt-1">Palpites</p>
                   </div>
                 </div>
               </div>
-              <!-- Legenda -->
-              <div class="flex items-center gap-4 mt-2 pt-2 border-t border-slate-700/80 text-[11px] text-slate-300">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-gold-500 border border-white"></span>1º Palpite</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 border border-white"></span>2º Palpite</span>
+              <!-- Legenda Maior e Clara -->
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 pt-2 border-t border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200">
+                <span class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-full bg-gold-500 border-2 border-white shadow-sm"></span>
+                  1º Palpite
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-full bg-blue-600 border-2 border-white shadow-sm"></span>
+                  2º Palpite
+                </span>
+                <span class="hidden sm:inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm" style="background: linear-gradient(135deg, #F59E0B 50%, #2563EB 50%);"></span>
+                  Ambos
+                </span>
+                <span class="hidden md:inline text-[11px] text-slate-400 ml-auto">Bolinha maior = + palpites</span>
               </div>
+            </div>
+
+            <!-- Botão Recolher/Abrir Painel -->
+            <button id="btn-toggle-sidebar" class="pointer-events-auto shrink-0 px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-xl bg-navy-900/94 hover:bg-navy-900 active:scale-[0.97] text-white text-xs sm:text-sm font-bold shadow-lg border border-gold-500/40 transition touch-manipulation">
+              ${state.sidebarOpen ? 'Fechar Painel' : 'Ranking &amp; Lista'}
+            </button>
+          </div>
+
+          <!-- Dock de Controles Inferior -->
+          <div class="absolute bottom-3 sm:bottom-5 inset-x-3 sm:inset-x-auto sm:left-4 z-[500] pointer-events-auto">
+            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar py-0.5">
+              <button id="btn-zoom-out" class="shrink-0 px-3.5 sm:px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs sm:text-sm font-bold shadow-lg border border-slate-200 transition flex items-center gap-1.5 touch-manipulation" title="Voltar à visão mundial padrão (Esc)">
+                <span class="sm:hidden">Mundo</span>
+                <span class="hidden sm:inline">Zoom Out (Visão Mundial)</span>
+              </button>
+              <button id="btn-focus-brazil" class="shrink-0 px-3.5 sm:px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs sm:text-sm font-bold shadow-lg border border-slate-200 transition touch-manipulation">
+                <span class="sm:hidden">Brasil</span>
+                <span class="hidden sm:inline">Focar Brasil</span>
+              </button>
+              <button id="btn-toggle-labels" class="shrink-0 px-3.5 sm:px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs sm:text-sm font-bold shadow-lg border border-slate-200 transition touch-manipulation">
+                ${state.showLabels ? 'Ocultar Nomes' : 'Mostrar Nomes'}
+              </button>
+              <button id="btn-toggle-map-labels" class="shrink-0 px-3.5 sm:px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs sm:text-sm font-bold shadow-lg border border-slate-200 transition touch-manipulation">
+                ${state.showMapLabels ? 'Ocultar Países' : 'Mostrar Países'}
+              </button>
+              <button id="btn-map-fullscreen" class="hidden sm:inline-flex shrink-0 px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-sm font-bold shadow-lg border border-slate-200 transition touch-manipulation">
+                Tela Cheia
+              </button>
+              <button id="btn-map-qr" class="shrink-0 px-3.5 sm:px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-900 text-xs sm:text-sm font-bold shadow-lg transition flex items-center gap-1.5 touch-manipulation">
+                <span>QR Code</span>
+              </button>
             </div>
           </div>
 
-          <!-- Controles Flutuantes Inferiores Esquerdos -->
-          <div class="absolute bottom-5 left-4 z-[500] flex flex-wrap items-center gap-2 pointer-events-auto max-w-[calc(100%-2rem)]">
-            <button id="btn-zoom-out" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition flex items-center gap-1.5" title="Voltar à visão mundial padrão (Esc)">
-              <span>Zoom Out (Visão Mundial)</span>
-            </button>
-            <button id="btn-focus-brazil" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
-              Focar Brasil
-            </button>
-            <button id="btn-toggle-labels" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
-              ${state.showLabels ? 'Ocultar Nomes' : 'Mostrar Nomes'}
-            </button>
-            <button id="btn-toggle-map-labels" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
-              ${state.showMapLabels ? 'Ocultar Países/Estados' : 'Mostrar Países/Estados'}
-            </button>
-            <button id="btn-map-fullscreen" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
-              Tela Cheia
-            </button>
-            <button id="btn-map-qr" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-900 text-xs font-bold shadow-lg transition flex items-center gap-1.5">
-              <span>QR Code</span>
-            </button>
-          </div>
+          <!-- Backdrop escuro do Bottom Sheet apenas em telas mobile/tablet -->
+          <div id="sidebar-backdrop" class="hidden lg:hidden fixed inset-0 bg-navy-950/50 backdrop-blur-[2px] z-[560]"></div>
 
-          <!-- Botão Recolher/Abrir Painel Lateral Direito -->
-          <button id="btn-toggle-sidebar" class="absolute top-4 right-4 z-[510] px-3.5 py-2 rounded-xl bg-navy-900/90 hover:bg-navy-900 text-white text-xs font-bold shadow-lg border border-gold-500/40 transition">
-            ${state.sidebarOpen ? 'Ocultar Painel' : 'Ranking & Lista'}
-          </button>
-
-          <!-- Painel Lateral Recolhível -->
-          <aside id="map-sidebar" class="absolute top-16 right-4 bottom-16 w-72 sm:w-80 z-[500] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden transition-transform duration-300 ${state.sidebarOpen ? 'translate-x-0' : 'translate-x-[120%]'}">
-            <div class="p-4 border-b border-slate-200 bg-navy-900 text-white">
+          <!-- Painel Responsivo: Bottom Sheet no mobile/tablet | Lateral direita enxuta no desktop (w-72) -->
+          <aside id="map-sidebar" class="fixed lg:absolute inset-x-0 bottom-0 h-[72dvh] lg:inset-x-auto lg:top-16 lg:right-4 lg:bottom-16 lg:h-auto lg:w-72 z-[570] lg:z-[500] bg-white/98 lg:bg-white/95 backdrop-blur-md rounded-t-3xl lg:rounded-2xl shadow-2xl border-t lg:border border-slate-200 flex flex-col overflow-hidden transition-transform duration-300 ease-out safe-bottom ${state.sidebarOpen ? 'translate-y-0 lg:translate-x-0' : 'translate-y-full lg:translate-y-0 lg:translate-x-[120%] pointer-events-none'}">
+            <div class="lg:hidden flex justify-center pt-2.5 pb-1 bg-navy-900">
+              <div class="w-10 h-1 rounded-full bg-slate-500/70"></div>
+            </div>
+            <div class="px-4 py-3 sm:p-4 border-b border-slate-200 bg-navy-900 text-white flex items-center justify-between gap-2">
               <h2 class="text-xs font-bold uppercase tracking-widest text-gold-400">Missões Mais Palpitadas</h2>
+              <button type="button" id="btn-close-sidebar-mobile" class="lg:hidden px-2.5 py-1 rounded-lg bg-navy-800 text-slate-200 text-xs font-bold touch-manipulation">Fechar ✕</button>
             </div>
-            <div id="sidebar-top-missions" class="p-3 space-y-1.5 overflow-y-auto max-h-48 border-b border-slate-200 bg-cream/60"></div>
+            <div id="sidebar-top-missions" class="p-3 space-y-1.5 overflow-y-auto max-h-44 sm:max-h-48 border-b border-slate-200 bg-cream/60 overscroll-contain"></div>
 
             <div class="px-4 py-2.5 border-b border-slate-200 bg-slate-50">
               <h2 class="text-xs font-bold uppercase tracking-widest text-navy-800">Últimos Convidados</h2>
             </div>
-            <div id="sidebar-recent-guests" class="p-3 space-y-2 overflow-y-auto flex-1"></div>
+            <div id="sidebar-recent-guests" class="p-3 space-y-2 overflow-y-auto flex-1 overscroll-contain"></div>
           </aside>
 
           <!-- Card Celebrativo de Revelação Oficial -->
-          <div id="official-reveal-banner" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-[520] max-w-lg w-[calc(100%-2rem)] bg-navy-900/95 backdrop-blur-md text-white p-5 rounded-3xl shadow-2xl border-2 border-gold-500 text-center animate-fade-up">
-            <p class="text-xs font-bold uppercase tracking-widest text-gold-400 mb-1">🎉 Chamado Oficial Revelado! 🎉</p>
-            <h2 id="reveal-mission-title" class="font-serif text-xl sm:text-2xl font-bold text-white mb-2"></h2>
-            <div id="reveal-winners-list" class="text-sm text-amber-200"></div>
+          <div id="official-reveal-banner" class="hidden absolute bottom-[4.75rem] sm:bottom-20 left-1/2 -translate-x-1/2 z-[520] max-w-lg w-[calc(100%-1.5rem)] bg-navy-900/95 backdrop-blur-md text-white p-4 sm:p-5 rounded-3xl shadow-2xl border-2 border-gold-500 text-center animate-fade-up">
+            <button type="button" id="btn-close-reveal-banner" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-navy-800 text-slate-300 hover:text-white text-xs flex items-center justify-center touch-manipulation" aria-label="Fechar aviso">✕</button>
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-gold-400 mb-1">🎉 Chamado Oficial Revelado! 🎉</p>
+            <h2 id="reveal-mission-title" class="font-serif text-lg sm:text-2xl font-bold text-white mb-1.5 px-5"></h2>
+            <div id="reveal-winners-list" class="text-xs sm:text-sm text-amber-200"></div>
           </div>
         </div>
       `;
 
       resizeMapStage();
+      updateSidebarUI();
 
       // Eventos dos botões de controle do mapa
       document.getElementById('btn-zoom-out')?.addEventListener('click', (e) => {
@@ -2564,7 +2588,7 @@
         const container = document.getElementById('live-map-container');
         const btn = document.getElementById('btn-toggle-map-labels');
         container.classList.toggle('map-labels-hidden', !state.showMapLabels);
-        btn.textContent = state.showMapLabels ? 'Ocultar Países/Estados' : 'Mostrar Países/Estados';
+        btn.textContent = state.showMapLabels ? 'Ocultar Países' : 'Mostrar Países';
       });
 
       document.getElementById('btn-map-fullscreen')?.addEventListener('click', () => {
@@ -2574,14 +2598,21 @@
 
       document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
         state.sidebarOpen = !state.sidebarOpen;
-        const sb = document.getElementById('map-sidebar');
-        const btn = document.getElementById('btn-toggle-sidebar');
-        sb.classList.toggle('translate-x-0', state.sidebarOpen);
-        sb.classList.toggle('translate-x-[120%]', !state.sidebarOpen);
-        btn.textContent = state.sidebarOpen ? 'Ocultar Painel' : 'Ranking & Lista';
+        updateSidebarUI();
         if (state.activePopoverMission) {
           setTimeout(() => positionMissionPopover(state.activePopoverMission), 310);
         }
+      });
+
+      const closeMobileSidebar = () => {
+        state.sidebarOpen = false;
+        updateSidebarUI();
+      };
+      document.getElementById('btn-close-sidebar-mobile')?.addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('btn-close-reveal-banner')?.addEventListener('click', () => {
+        document.getElementById('official-reveal-banner')?.classList.add('hidden');
       });
 
       document.getElementById('btn-map-qr')?.addEventListener('click', () => {
@@ -2608,7 +2639,57 @@
         modal.classList.remove('flex');
       });
 
+      // Arraste suave (pan) com dedo ou mouse quando o mapa estiver com zoom ativo
+      const svgEl = document.getElementById('world-svg');
+      if (svgEl) {
+        svgEl.addEventListener('pointerdown', (e) => {
+          if (state.currentZoom <= 1.08 || e.target.closest('.svg-pin-group')) return;
+          if (state.animFrame) {
+            cancelAnimationFrame(state.animFrame);
+            state.animFrame = null;
+          }
+          state.isPanning = true;
+          state.panMoved = false;
+          state.panPointerId = e.pointerId;
+          state.panStartClient = { x: e.clientX, y: e.clientY };
+          state.panStartViewBox = { ...state.viewBox };
+          svgEl.classList.add('is-panning');
+          svgEl.setPointerCapture?.(e.pointerId);
+        });
+
+        svgEl.addEventListener('pointermove', (e) => {
+          if (!state.isPanning || e.pointerId !== state.panPointerId) return;
+          const dxPx = e.clientX - state.panStartClient.x;
+          const dyPx = e.clientY - state.panStartClient.y;
+          if (Math.abs(dxPx) > 4 || Math.abs(dyPx) > 4) state.panMoved = true;
+
+          const ctm = svgEl.getScreenCTM();
+          const scaleX = ctm ? ctm.a : (svgEl.clientWidth / state.panStartViewBox.w);
+          const scaleY = ctm ? ctm.d : (svgEl.clientHeight / state.panStartViewBox.h);
+          if (!scaleX || !scaleY) return;
+
+          const vb = state.panStartViewBox;
+          const nextX = Math.max(0, Math.min(MAP_WIDTH - vb.w, vb.x - dxPx / scaleX));
+          const nextY = Math.max(0, Math.min(MAP_HEIGHT - vb.h, vb.y - dyPx / scaleY));
+          applyViewBox({ x: nextX, y: nextY, w: vb.w, h: vb.h });
+        });
+
+        const endPan = (e) => {
+          if (!state.isPanning || e.pointerId !== state.panPointerId) return;
+          state.isPanning = false;
+          state.panPointerId = null;
+          svgEl.classList.remove('is-panning');
+          svgEl.releasePointerCapture?.(e.pointerId);
+        };
+        svgEl.addEventListener('pointerup', endPan);
+        svgEl.addEventListener('pointercancel', endPan);
+      }
+
       document.getElementById('live-map-container')?.addEventListener('click', (e) => {
+        if (state.panMoved) {
+          state.panMoved = false;
+          return;
+        }
         if (
           e.target.closest('#map-popover') ||
           e.target.closest('.svg-pin-group') ||
@@ -2656,13 +2737,14 @@
 
       // Ordena do menor para o maior para bolinhas maiores ficarem por cima
       const orderedGroups = [...missionGroups.values()].sort((a, b) => a.entries.length - b.entries.length);
-      const pinScale = 1 / Math.pow(state.currentZoom, 0.78);
+      const pinScale = 1 / Math.pow(state.currentZoom, 0.72);
 
       let pinsSvg = '';
       for (const { mission, entries } of orderedGroups) {
         const [x, y] = project(mission.lat, mission.lng);
         const count = entries.length;
-        const baseR = Math.min(13, 5.5 + Math.sqrt(count - 1) * 2.4);
+        // Bolinhas bem mais visíveis (9.5px base) e crescimento proporcional suave até 20px
+        const baseR = Math.min(20, 9.5 + Math.sqrt(count - 1) * 3.2);
 
         const hasFirst = entries.some(e => e.order === 1);
         const hasSecond = entries.some(e => e.order === 2);
@@ -2676,9 +2758,10 @@
           labelText += ` +${uniqueNames.length - 2}`;
         }
 
-        const pillY = -(baseR + 14);
-        const estWidth = Math.max(36, labelText.length * 5.8 + 14);
-        const countFontSize = Math.max(6.8, Math.min(11, baseR * 0.95));
+        const pillY = -(baseR + 19);
+        const estWidth = Math.max(52, labelText.length * 8.2 + 20);
+        const countFontSize = Math.max(10, Math.min(15.5, baseR * 0.92));
+        const touchHitR = Math.max(22, baseR + 9);
 
         pinsSvg += `
           <g
@@ -2689,8 +2772,10 @@
             data-base-r="${baseR.toFixed(2)}"
             transform="translate(${x.toFixed(2)}, ${y.toFixed(2)}) scale(${pinScale.toFixed(4)})"
           >
+            <!-- Área de toque ampliada e invisível -->
+            <circle cx="0" cy="0" r="${touchHitR.toFixed(1)}" fill="transparent" />
             ${state.highlightedMission === mission.name ? `
-              <circle class="pin-pulse-ring" cx="0" cy="0" r="${(baseR + 1.5).toFixed(1)}" fill="none" stroke="#D4AF37" stroke-width="2.5" />
+              <circle class="pin-pulse-ring" cx="0" cy="0" r="${(baseR + 2).toFixed(1)}" fill="none" stroke="#D4AF37" stroke-width="3" />
             ` : ''}
             <circle
               class="svg-pin-dot"
@@ -2699,7 +2784,7 @@
               r="${baseR.toFixed(2)}"
               fill="${fillUrl}"
               stroke="#FFFFFF"
-              stroke-width="1.8"
+              stroke-width="2.5"
               filter="url(#pin-shadow)"
             />
             ${count >= 2 ? `
@@ -2718,23 +2803,24 @@
               <rect
                 class="svg-pill-bg"
                 x="${(-estWidth / 2).toFixed(1)}"
-                y="-8.5"
+                y="-12"
                 width="${estWidth.toFixed(1)}"
-                height="17"
-                rx="8.5"
-                fill="rgba(15, 23, 42, 0.9)"
-                stroke="rgba(212, 175, 55, 0.72)"
-                stroke-width="1"
+                height="24"
+                rx="12"
+                fill="rgba(15, 23, 42, 0.93)"
+                stroke="rgba(212, 175, 55, 0.85)"
+                stroke-width="1.4"
+                filter="url(#pin-shadow)"
               />
               <text
                 class="svg-pill-text"
                 x="0"
-                y="0.4"
+                y="0.5"
                 text-anchor="middle"
                 dominant-baseline="central"
                 fill="#FAF9F6"
-                font-size="9.5"
-                font-weight="600"
+                font-size="13.5"
+                font-weight="700"
               >${escapeHtml(labelText)}</text>
             </g>
           </g>
@@ -2750,7 +2836,7 @@
         if (textEl && rectEl && typeof textEl.getComputedTextLength === 'function') {
           const textW = textEl.getComputedTextLength();
           if (textW > 0) {
-            const padW = textW + 14;
+            const padW = textW + 20;
             rectEl.setAttribute('x', (-padW / 2).toFixed(1));
             rectEl.setAttribute('width', padW.toFixed(1));
           }
@@ -2773,7 +2859,7 @@
         const winners = guesses.filter(g => g.guess1 === official.name || g.guess2 === official.name);
         const [ox, oy] = project(official.lat, official.lng);
         const officialText = `⭐ ${official.name}`;
-        const estOffW = Math.max(90, officialText.length * 6.5 + 22);
+        const estOffW = Math.max(120, officialText.length * 8.6 + 28);
 
         officialLayer.innerHTML = `
           <g
@@ -2783,20 +2869,20 @@
             transform="translate(${ox.toFixed(2)}, ${oy.toFixed(2)}) scale(${pinScale.toFixed(4)})"
             style="pointer-events: none;"
           >
-            <circle class="official-pulse-ring" cx="0" cy="0" r="13" fill="none" stroke="#D4AF37" stroke-width="3" />
-            <circle cx="0" cy="0" r="12" fill="url(#dot-grad-official)" stroke="#FFFFFF" stroke-width="2.5" filter="url(#pin-shadow)" />
-            <polygon points="0,-6.5 1.9,-2.1 6.7,-2.1 2.8,0.9 4.2,5.6 0,2.7 -4.2,5.6 -2.8,0.9 -6.7,-2.1 -1.9,-2.1" fill="#0F172A" />
-            <g class="svg-official-pill" transform="translate(0, -26)">
+            <circle class="official-pulse-ring" cx="0" cy="0" r="17" fill="none" stroke="#D4AF37" stroke-width="3.5" />
+            <circle cx="0" cy="0" r="16" fill="url(#dot-grad-official)" stroke="#FFFFFF" stroke-width="3" filter="url(#pin-shadow)" />
+            <polygon points="0,-8.5 2.5,-2.8 8.8,-2.8 3.7,1.2 5.5,7.3 0,3.5 -5.5,7.3 -3.7,1.2 -8.8,-2.8 -2.5,-2.8" fill="#0F172A" />
+            <g class="svg-official-pill" transform="translate(0, -34)">
               <rect
                 class="svg-official-bg"
                 x="${(-estOffW / 2).toFixed(1)}"
-                y="-11"
+                y="-14"
                 width="${estOffW.toFixed(1)}"
-                height="22"
-                rx="11"
+                height="28"
+                rx="14"
                 fill="#D4AF37"
                 stroke="#FFFFFF"
-                stroke-width="1.8"
+                stroke-width="2.2"
                 filter="url(#pin-shadow)"
               />
               <text
@@ -2806,7 +2892,7 @@
                 text-anchor="middle"
                 dominant-baseline="central"
                 fill="#0F172A"
-                font-size="10.5"
+                font-size="14"
                 font-weight="800"
               >${escapeHtml(officialText)}</text>
             </g>
@@ -2816,8 +2902,8 @@
         const offTextEl = officialLayer.querySelector('.svg-official-text');
         const offRectEl = officialLayer.querySelector('.svg-official-bg');
         if (offTextEl && offRectEl && typeof offTextEl.getComputedTextLength === 'function') {
-          const w = offTextEl.getComputedTextLength() + 20;
-          if (w > 20) {
+          const w = offTextEl.getComputedTextLength() + 26;
+          if (w > 26) {
             offRectEl.setAttribute('x', (-w / 2).toFixed(1));
             offRectEl.setAttribute('width', w.toFixed(1));
           }
@@ -2866,7 +2952,7 @@
         } else {
           topMissionsEl.innerHTML = ranked.map(item => `
             <button type="button" data-select-mission="${escapeHtml(item.mission.name)}"
-              class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 transition flex items-center justify-between gap-2">
+              class="w-full text-left px-3 py-2.5 min-h-[42px] rounded-xl bg-white hover:bg-amber-50 active:bg-amber-100 border border-slate-200 transition flex items-center justify-between gap-2 touch-manipulation">
               <span class="text-xs font-semibold text-navy-900 truncate">${escapeHtml(item.mission.name.replace(/^Missão\s+/i, ''))}</span>
               <span class="shrink-0 px-2 py-0.5 rounded-full bg-navy-900 text-gold-400 text-[10px] font-bold">${item.entries.length}</span>
             </button>
@@ -2881,14 +2967,14 @@
           recentEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Aguardando convidados...</p>`;
         } else {
           recentEl.innerHTML = guesses.map(g => `
-            <div class="p-2.5 rounded-xl bg-cream border border-slate-200/80 space-y-1">
+            <div class="p-3 rounded-xl bg-cream border border-slate-200/80 space-y-1">
               <p class="text-xs font-bold text-navy-900">${escapeHtml(g.guestName)}</p>
               <button type="button" data-select-mission="${escapeHtml(g.guess1)}"
-                class="w-full text-left text-[11px] text-slate-600 hover:text-navy-900 truncate block transition">
+                class="w-full text-left text-xs text-slate-600 hover:text-navy-900 active:text-gold-600 truncate block py-1 transition touch-manipulation">
                 <span class="text-gold-600 font-bold">1º</span> ${escapeHtml(g.guess1.replace(/^Missão\s+/i, ''))}
               </button>
               <button type="button" data-select-mission="${escapeHtml(g.guess2)}"
-                class="w-full text-left text-[11px] text-slate-600 hover:text-navy-900 truncate block transition">
+                class="w-full text-left text-xs text-slate-600 hover:text-navy-900 active:text-blue-600 truncate block py-1 transition touch-manipulation">
                 <span class="text-blue-600 font-bold">2º</span> ${escapeHtml(g.guess2.replace(/^Missão\s+/i, ''))}
               </button>
             </div>
