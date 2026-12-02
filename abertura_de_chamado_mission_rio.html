@@ -57,135 +57,102 @@
 
     /* Fundo oceânico suave para o palco do mapa fixo */
     .ocean-backdrop {
-      background: linear-gradient(180deg, #D9EBF7 0%, #CBE3F4 100%);
+      background: linear-gradient(180deg, #D9EBF7 0%, #C5DFF2 100%);
     }
 
-    /* Palco proporcional 1200x620 do mapa fixo */
+    /* Palco proporcional 1600x840 do mapa vetorial fixo */
     #map-stage {
-      aspect-ratio: 1200 / 620;
+      aspect-ratio: 1600 / 840;
       max-width: 100%;
       max-height: 100%;
     }
 
-    /* Marcadores posicionados em porcentagem exata sobre o SVG */
-    .mission-pin {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: auto;
-    }
-
-    .mission-dot {
-      border-radius: 9999px;
-      border: 2px solid #FFFFFF;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.42);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .mission-dot:hover {
-      transform: scale(1.18);
-      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.52);
-    }
-
-    .mission-dot-count {
-      color: #FFFFFF;
-      font-weight: 800;
-      line-height: 1;
-      text-shadow: 0 1px 2px rgba(15, 23, 42, 0.85);
+    /* Halo branco suave nos rótulos cartográficos para leitura perfeita em telão */
+    .map-label-halo {
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.88);
+      stroke-linejoin: round;
+      stroke-linecap: round;
       user-select: none;
       pointer-events: none;
     }
 
-    .dot-first {
-      background: linear-gradient(135deg, #F59E0B, #D4AF37);
-    }
-    .dot-second {
-      background: linear-gradient(135deg, #3B82F6, #2563EB);
-    }
-    .dot-both {
-      background: linear-gradient(135deg, #F59E0B 50%, #2563EB 50%);
+    .country-label-text {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      fill: #334155;
+      letter-spacing: 0.04em;
+      transition: opacity 0.28s ease;
     }
 
-    /* Animação de pulso ao clicar/selecionar uma missão */
-    .pin-highlight .mission-dot {
-      animation: pinFocusPulse 1.15s ease-out 3;
-      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.92), 0 6px 16px rgba(15, 23, 42, 0.55);
+    .br-uf-label,
+    .br-full-label {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      fill: #475569;
+      transition: opacity 0.28s ease;
     }
 
-    @keyframes pinFocusPulse {
-      0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.95); transform: scale(1); }
-      60% { box-shadow: 0 0 0 14px rgba(212, 175, 55, 0); transform: scale(1.22); }
-      100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); transform: scale(1); }
-    }
-
-    .mission-pin .guest-label {
-      position: absolute;
-      bottom: calc(100% + 5px);
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.9);
-      color: #FAF9F6;
-      border: 1px solid rgba(212, 175, 55, 0.65);
-      border-radius: 9999px;
-      padding: 2px 9px;
-      font-size: 11px;
-      font-weight: 600;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-      white-space: nowrap;
+    .br-cap-group {
+      transition: opacity 0.28s ease;
       pointer-events: none;
     }
 
-    .labels-hidden .guest-label {
+    .br-cap-text {
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      fill: #0F172A;
+    }
+
+    .map-labels-hidden #world-country-labels,
+    .map-labels-hidden #brazil-labels-layer {
       display: none !important;
     }
 
-    /* Marcador de Revelação da Missão Oficial */
-    .official-pin {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      z-index: 120;
+    /* Marcadores SVG proporcionais de palpites */
+    .svg-pin-group {
+      cursor: pointer;
     }
 
-    .mission-official-dot {
-      width: 26px;
-      height: 26px;
-      border-radius: 9999px;
-      background: radial-gradient(circle, #FEF08A 0%, #D4AF37 60%, #B45309 100%);
-      border: 3px solid #FFFFFF;
-      box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.8);
-      animation: pulseGold 1.8s infinite;
+    .svg-pin-dot {
+      transition: filter 0.2s ease;
+    }
+    .svg-pin-group:hover .svg-pin-dot {
+      filter: brightness(1.08) drop-shadow(0 3px 5px rgba(15, 23, 42, 0.45));
     }
 
-    .official-label {
-      position: absolute;
-      bottom: calc(100% + 8px);
-      left: 50%;
-      transform: translateX(-50%);
-      background: linear-gradient(135deg, #D4AF37, #F59E0B);
-      color: #0F172A;
-      border: 2px solid #FFFFFF;
-      border-radius: 9999px;
-      padding: 4px 12px;
-      font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.55);
-      white-space: nowrap;
+    .svg-guest-label {
+      transition: opacity 0.2s ease;
     }
 
-    @keyframes pulseGold {
-      0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.85); transform: scale(1); }
-      70% { box-shadow: 0 0 0 18px rgba(212, 175, 55, 0); transform: scale(1.12); }
-      100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); transform: scale(1); }
+    .labels-hidden .svg-guest-label {
+      display: none !important;
+    }
+
+    /* Pulso dourado ao clicar ou focar em uma missão */
+    .pin-pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: svgPinPulse 1.3s ease-out infinite;
+    }
+
+    @keyframes svgPinPulse {
+      0% { transform: scale(1); opacity: 0.9; }
+      75% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* Pulso dourado contínuo para a Missão Oficial Revelada */
+    .official-pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: svgOfficialPulse 1.8s ease-out infinite;
+    }
+
+    @keyframes svgOfficialPulse {
+      0% { transform: scale(1); opacity: 0.92; }
+      75% { transform: scale(2.8); opacity: 0; }
+      100% { transform: scale(2.8); opacity: 0; }
     }
 
     /* Scrollbar discreta */
@@ -457,6 +424,12 @@
           measurementId: "G-VJQCCMNH43"
         };
 
+    // Dimensões fixas do mapa vetorial (projeção Equiretangular pura)
+    const MAP_WIDTH = 1600;
+    const MAP_HEIGHT = 840;
+    const LAT_MAX = 84;
+    const LAT_MIN = -62;
+
     // Estado global reativo em memória
     const state = {
       sessions: [],
@@ -466,9 +439,15 @@
       route: 'admin',
       routeSessionId: null,
       showLabels: true,
+      showMapLabels: true,
       mapRenderedSessionId: null,
+      viewBox: { x: 0, y: 0, w: MAP_WIDTH, h: MAP_HEIGHT },
+      currentZoom: 1,
+      animFrame: null,
       detailedWorldSvg: null,
       detailedWorldLoading: false,
+      detailedBrazilSvg: null,
+      detailedBrazilLoading: false,
       activePopoverMission: null,
       highlightedMission: null,
       highlightTimer: null,
@@ -480,19 +459,17 @@
     };
 
     // =========================================================================
-    // 3. MOTOR DE MAPA MUNDI FIXO (PROJEÇÃO EQUIRETANGULAR PURA + 2 CAMADAS)
+    // 3. MOTOR DE MAPA MUNDI VETORIAL FIXO (1600x840) + BRASIL 27 UFs & CAPITAIS
     // =========================================================================
-    const MAP_WIDTH = 1200;
-    const MAP_HEIGHT = 620;
 
-    // Projeção matemática exata compartilhada pelo SVG e pelos marcadores HTML
+    // Projeção Equiretangular pura: lon [-180..180] -> [0..1600], lat [84..-62] -> [0..840]
     function project(lat, lng) {
       const x = ((lng + 180) / 360) * MAP_WIDTH;
-      const y = ((82 - lat) / 140) * MAP_HEIGHT;
+      const y = ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * MAP_HEIGHT;
       return [x, y];
     }
 
-    // Camada 1: Polígonos geográficos [lng, lat] embutidos (carregamento em 0ms, 100% offline)
+    // Camada Base Offline 1: Polígonos limpos dos continentes e grandes ilhas (carregamento em 0ms)
     const OFFLINE_LAND_POLYGONS = [
       // América do Norte + América Central
       [
@@ -510,7 +487,7 @@
       ],
       // Ilha de Baffin (Canadá Ártico)
       [[-84, 72.5], [-74, 73.2], [-66, 69], [-62, 66], [-66, 62.5], [-73, 64], [-78, 66], [-84, 70], [-84, 72.5]],
-      // Terra Nova (Newfoundland)
+      // Terra Nova
       [[-59, 47.5], [-56, 51.5], [-53, 49], [-53, 46.8], [-59, 47.5]],
       // Groenlândia
       [
@@ -519,11 +496,9 @@
       ],
       // Islândia
       [[-24, 64], [-22, 66], [-14, 66.2], [-13.8, 64.2], [-19, 63.4], [-24, 64]],
-      // Cuba
+      // Cuba, Hispaniola, Jamaica
       [[-84.8, 22], [-82, 23.2], [-77, 21.5], [-74.2, 20.1], [-77.5, 20], [-82, 22.3], [-84.8, 22]],
-      // Hispaniola (Haiti / Rep. Dominicana)
       [[-74.3, 18.4], [-72.5, 19.8], [-68.4, 18.6], [-69.5, 17.8], [-74.3, 18.4]],
-      // Jamaica
       [[-78.3, 18.2], [-76.2, 18.0], [-76.5, 17.7], [-78.2, 17.9], [-78.3, 18.2]],
       // América do Sul
       [
@@ -534,11 +509,10 @@
         [-66, -54.8], [-70, -55.3], [-74, -52.5], [-75.2, -46], [-73.5, -39], [-71.6, -33],
         [-71.2, -26], [-70.5, -18.5], [-76, -14.2], [-81.3, -4.7], [-80, -1], [-78, 3.5], [-77.8, 8.5]
       ],
-      // Grã-Bretanha (Reino Unido)
+      // Grã-Bretanha e Irlanda
       [[-5.5, 50.1], [-4.8, 53.5], [-5.6, 57.5], [-3, 58.6], [-1.8, 57.5], [-1.5, 55], [1.7, 52.5], [1.3, 51], [-3, 50.5], [-5.5, 50.1]],
-      // Irlanda
       [[-10.2, 51.8], [-9.8, 54.3], [-6.2, 55.2], [-6, 52.2], [-10.2, 51.8]],
-      // Europa Continental + Escandinávia + Itália + Península Ibérica + Ásia Continental
+      // Europa + Ásia Continental
       [
         [-9.3, 37], [-9.2, 42.5], [-2, 43.4], [-4.6, 48.4], [2, 51], [6, 53.3], [8.5, 54.2],
         [8.5, 57.5], [10.6, 57.7], [11.5, 55.3], [10.5, 54.5], [14, 54], [19, 54.5], [21.5, 57.5],
@@ -560,7 +534,7 @@
         [16.2, 41.2], [18.4, 40], [16, 38], [13.5, 41], [9.2, 44.4], [5.5, 43.2],
         [3, 42.3], [-0.5, 38.2], [-5.5, 36], [-9.3, 37]
       ],
-      // Sicília / Sardenha
+      // Sicília e Sardenha
       [[12.5, 37.8], [15.5, 38.2], [15.1, 36.7], [12.5, 37.8]],
       [[8.4, 41.1], [9.7, 41.1], [9.5, 39], [8.3, 39.1], [8.4, 41.1]],
       // África
@@ -572,72 +546,227 @@
         [9.2, 4.2], [5.5, 4.3], [1, 6], [-4, 5.2], [-8, 4.5], [-13.5, 9], [-16.8, 12.5],
         [-17.4, 14.8], [-16.5, 20.8], [-13.5, 27.5], [-9.5, 31], [-5.8, 35.8]
       ],
-      // Madagascar
+      // Madagascar e Sri Lanka
       [[49.3, -12], [50.3, -15.5], [47, -25], [44, -25.2], [44.2, -20], [46.8, -15.5], [49.3, -12]],
-      // Sri Lanka
       [[80, 9.8], [81.8, 7.5], [80.6, 5.9], [79.8, 7.2], [80, 9.8]],
-      // Japão (Honshu, Kyushu, Shikoku e Hokkaido)
+      // Japão, Taiwan e Filipinas
       [[130, 31.2], [131.5, 33.8], [135.5, 34.5], [139.8, 35.2], [140.8, 36.5], [141.6, 40.5], [140, 41.2], [138.5, 37.5], [135, 35.8], [131, 34.2], [129.8, 33], [130, 31.2]],
       [[140.2, 41.8], [141.8, 45.4], [145.5, 43.3], [143.2, 42], [140.2, 41.8]],
-      // Taiwan
       [[121.5, 25.3], [121.8, 23.5], [120.8, 21.9], [120.1, 23], [121.5, 25.3]],
-      // Filipinas (Luzon + Visayas/Mindanao)
       [[120.5, 18.5], [122.4, 18.2], [122.6, 15.5], [124, 13.2], [121, 13.8], [119.9, 16.2], [120.5, 18.5]],
       [[122.2, 11.4], [124.2, 11.4], [123.3, 9.3], [121.9, 10.6], [122.2, 11.4]],
       [[122, 7], [124.5, 8.8], [126.4, 9.2], [126.2, 6.2], [124.8, 5.6], [123.5, 7.2], [122, 7]],
-      // Indonésia (Sumatra, Java, Bornéu, Sulawesi)
+      // Indonésia e Nova Guiné
       [[95.3, 5.5], [98.5, 3.6], [103.5, -0.5], [105.8, -5.8], [103.5, -5.2], [99.8, -1], [95.3, 5.5]],
       [[105.5, -6.1], [110.5, -6.7], [114.4, -7.8], [114.2, -8.7], [108.5, -7.8], [105.5, -6.8], [105.5, -6.1]],
       [[109, 1.5], [115.5, 5.2], [118.8, 5.5], [118, 1], [116, -3.5], [111.5, -3.4], [109, 1.5]],
       [[119, -0.5], [125, 1.5], [122.5, -2], [122.5, -5], [119.3, -5.5], [119, -0.5]],
-      // Nova Guiné (Indonésia + Papua-Nova Guiné)
       [[131, -1.5], [135.5, -2.5], [141, -2.6], [147, -6.5], [150.5, -10.3], [146.5, -9.3], [141, -8.8], [137.5, -5], [132.5, -3.5], [131, -1.5]],
-      // Austrália
+      // Austrália, Tasmânia e Nova Zelândia
       [
         [114, -22], [122, -18], [129, -14.8], [136.5, -12.2], [136.5, -15.5], [141, -16],
         [142.5, -10.8], [146, -18], [153.5, -28], [150, -37.5], [144, -38.5], [138.5, -35],
         [131, -31.8], [122, -34], [115, -34.3], [113.5, -26.5], [114, -22]
       ],
-      // Tasmânia
       [[144.8, -40.8], [148.3, -41.2], [147.2, -43.5], [145.3, -42.6], [144.8, -40.8]],
-      // Nova Zelândia (Ilha Norte e Ilha Sul)
       [[173, -34.5], [178.5, -37.7], [175.3, -41.4], [173.8, -39.2], [173, -34.5]],
       [[172.8, -40.7], [174.2, -41.8], [170.5, -45.9], [166.5, -46.2], [169, -43.5], [172.8, -40.7]]
     ];
 
-    // Converte um anel [[lng, lat], ...] em caminho SVG tratando quebras no antimeridiano (±180°)
+    // Camada Base Offline 2: Polígonos aproximados dos 27 estados do Brasil (exibição imediata em 0ms)
+    const OFFLINE_BRAZIL_STATES = [
+      // RR - Roraima
+      [[-64.5, 4.2], [-60.2, 5.2], [-59.0, 2.0], [-59.8, -1.2], [-62.0, -1.0], [-64.2, 1.5], [-64.5, 4.2]],
+      // AP - Amapá
+      [[-54.6, 2.2], [-51.6, 4.3], [-49.9, 1.2], [-51.4, -1.1], [-53.8, -0.3], [-54.6, 2.2]],
+      // AM - Amazonas
+      [[-73.7, -7.2], [-70.0, -4.2], [-67.0, 2.0], [-64.5, 1.5], [-62.0, -1.0], [-59.8, -1.2], [-56.2, -2.2], [-58.2, -9.2], [-63.5, -8.5], [-66.5, -9.5], [-70.5, -8.0], [-73.7, -7.2]],
+      // AC - Acre
+      [[-73.9, -7.5], [-70.5, -8.0], [-66.7, -9.8], [-68.8, -11.1], [-70.8, -10.5], [-73.8, -8.9], [-73.9, -7.5]],
+      // RO - Rondônia
+      [[-66.7, -9.8], [-63.5, -8.5], [-60.0, -9.5], [-60.1, -13.5], [-63.5, -12.8], [-65.5, -11.0], [-66.7, -9.8]],
+      // PA - Pará
+      [[-59.0, 2.0], [-54.6, 2.2], [-53.8, -0.3], [-51.4, -1.1], [-48.5, -0.5], [-46.1, -1.1], [-48.6, -5.5], [-50.5, -9.8], [-58.2, -9.2], [-56.2, -2.2], [-59.8, -1.2], [-59.0, 2.0]],
+      // TO - Tocantins
+      [[-48.6, -5.5], [-47.4, -5.8], [-46.1, -10.2], [-46.5, -13.4], [-49.8, -13.0], [-50.5, -9.8], [-48.6, -5.5]],
+      // MA - Maranhão
+      [[-46.1, -1.1], [-42.0, -2.8], [-43.0, -5.5], [-45.5, -8.8], [-46.1, -10.2], [-47.4, -5.8], [-48.6, -5.5], [-46.1, -1.1]],
+      // PI - Piauí
+      [[-42.0, -2.8], [-41.2, -3.0], [-40.5, -7.0], [-42.5, -10.5], [-45.9, -10.8], [-45.5, -8.8], [-43.0, -5.5], [-42.0, -2.8]],
+      // CE - Ceará
+      [[-41.2, -3.0], [-37.3, -4.8], [-38.5, -7.6], [-40.5, -7.0], [-41.2, -3.0]],
+      // RN - Rio Grande do Norte
+      [[-37.3, -4.8], [-35.2, -5.2], [-35.0, -6.4], [-38.3, -6.5], [-37.3, -4.8]],
+      // PB - Paraíba
+      [[-38.3, -6.5], [-35.0, -6.4], [-34.8, -7.6], [-38.5, -7.6], [-38.3, -6.5]],
+      // PE - Pernambuco
+      [[-40.5, -7.0], [-38.5, -7.6], [-34.8, -7.6], [-35.1, -8.9], [-38.2, -9.4], [-41.2, -9.2], [-40.5, -7.0]],
+      // AL - Alagoas
+      [[-38.2, -9.4], [-35.1, -8.9], [-36.3, -10.4], [-38.2, -9.4]],
+      // SE - Sergipe
+      [[-38.2, -9.4], [-36.3, -10.4], [-37.4, -11.5], [-38.1, -10.8], [-38.2, -9.4]],
+      // BA - Bahia
+      [[-45.9, -10.8], [-42.5, -10.5], [-41.2, -9.2], [-38.2, -9.4], [-38.1, -10.8], [-37.4, -11.5], [-38.5, -13.0], [-39.2, -18.2], [-41.8, -16.0], [-44.5, -15.0], [-46.5, -13.4], [-45.9, -10.8]],
+      // MT - Mato Grosso
+      [[-60.1, -9.5], [-58.2, -9.2], [-50.5, -9.8], [-51.5, -15.5], [-53.2, -17.9], [-57.8, -17.5], [-60.3, -16.2], [-60.1, -9.5]],
+      // GO - Goiás
+      [[-51.5, -15.5], [-49.8, -13.0], [-46.5, -13.4], [-46.9, -16.5], [-48.0, -18.5], [-51.0, -19.4], [-53.2, -17.9], [-51.5, -15.5]],
+      // DF - Distrito Federal
+      [[-48.2, -15.5], [-47.4, -15.5], [-47.4, -16.1], [-48.2, -16.1], [-48.2, -15.5]],
+      // MS - Mato Grosso do Sul
+      [[-57.8, -17.5], [-53.2, -17.9], [-51.0, -19.4], [-52.1, -22.5], [-54.4, -24.1], [-57.8, -22.1], [-57.8, -17.5]],
+      // MG - Minas Gerais
+      [[-51.0, -19.4], [-48.0, -18.5], [-46.9, -16.5], [-46.5, -13.4], [-44.5, -15.0], [-41.8, -16.0], [-40.8, -18.0], [-41.8, -21.0], [-44.2, -22.6], [-46.5, -22.8], [-47.5, -20.1], [-51.0, -19.4]],
+      // ES - Espírito Santo
+      [[-40.8, -18.0], [-39.7, -18.3], [-40.9, -21.3], [-41.8, -21.0], [-40.8, -18.0]],
+      // RJ - Rio de Janeiro
+      [[-44.7, -22.5], [-41.8, -21.0], [-40.9, -21.3], [-41.9, -22.9], [-44.7, -23.3], [-44.7, -22.5]],
+      // SP - São Paulo
+      [[-52.1, -22.5], [-51.0, -19.4], [-47.5, -20.1], [-46.5, -22.8], [-44.2, -22.6], [-44.7, -23.3], [-48.0, -25.2], [-49.8, -24.0], [-52.1, -22.5]],
+      // PR - Paraná
+      [[-54.4, -24.1], [-52.1, -22.5], [-49.8, -24.0], [-48.0, -25.2], [-48.6, -26.0], [-51.0, -26.3], [-54.6, -25.6], [-54.4, -24.1]],
+      // SC - Santa Catarina
+      [[-53.8, -26.2], [-51.0, -26.3], [-48.6, -26.0], [-48.5, -28.0], [-49.7, -29.3], [-53.8, -27.2], [-53.8, -26.2]],
+      // RS - Rio Grande do Sul
+      [[-53.8, -27.2], [-49.7, -29.3], [-50.5, -31.2], [-53.4, -33.7], [-57.6, -30.2], [-53.8, -27.2]]
+    ];
+
+    // Todos os 27 estados do Brasil (26 estados + DF) com siglas, nomes completos e 27 capitais
+    const BRAZIL_STATES_DATA = [
+      { uf: "AC", name: "Acre", stateLat: -9.05, stateLng: -70.65, capital: "Rio Branco", capLat: -9.9754, capLng: -67.8249, major: false, capAlign: "start" },
+      { uf: "AL", name: "Alagoas", stateLat: -9.52, stateLng: -36.85, capital: "Maceió", capLat: -9.6658, capLng: -35.7353, major: false, capAlign: "start" },
+      { uf: "AP", name: "Amapá", stateLat: 1.55, stateLng: -51.85, capital: "Macapá", capLat: 0.0349, capLng: -51.0694, major: false, capAlign: "start" },
+      { uf: "AM", name: "Amazonas", stateLat: -4.25, stateLng: -64.80, capital: "Manaus", capLat: -3.1190, capLng: -60.0217, major: true, capAlign: "start" },
+      { uf: "BA", name: "Bahia", stateLat: -12.60, stateLng: -41.95, capital: "Salvador", capLat: -12.9714, capLng: -38.5014, major: true, capAlign: "start" },
+      { uf: "CE", name: "Ceará", stateLat: -5.35, stateLng: -39.45, capital: "Fortaleza", capLat: -3.7319, capLng: -38.5267, major: true, capAlign: "start" },
+      { uf: "DF", name: "Distrito Federal", stateLat: -15.35, stateLng: -47.45, capital: "Brasília", capLat: -15.7939, capLng: -47.8828, major: true, isFederal: true, capAlign: "start" },
+      { uf: "ES", name: "Espírito Santo", stateLat: -19.45, stateLng: -40.65, capital: "Vitória", capLat: -20.3155, capLng: -40.3128, major: false, capAlign: "start" },
+      { uf: "GO", name: "Goiás", stateLat: -15.95, stateLng: -50.10, capital: "Goiânia", capLat: -16.6869, capLng: -49.2648, major: false, capAlign: "end" },
+      { uf: "MA", name: "Maranhão", stateLat: -5.35, stateLng: -45.35, capital: "São Luís", capLat: -2.5307, capLng: -44.3068, major: false, capAlign: "start" },
+      { uf: "MT", name: "Mato Grosso", stateLat: -12.45, stateLng: -55.45, capital: "Cuiabá", capLat: -15.6014, capLng: -56.0979, major: true, capAlign: "end" },
+      { uf: "MS", name: "Mato Grosso do Sul", stateLat: -20.55, stateLng: -54.75, capital: "Campo Grande", capLat: -20.4697, capLng: -54.6201, major: false, capAlign: "start" },
+      { uf: "MG", name: "Minas Gerais", stateLat: -18.25, stateLng: -44.50, capital: "Belo Horizonte", capLat: -19.9167, capLng: -43.9345, major: true, capAlign: "start" },
+      { uf: "PA", name: "Pará", stateLat: -4.40, stateLng: -52.65, capital: "Belém", capLat: -1.4558, capLng: -48.4902, major: true, capAlign: "start" },
+      { uf: "PB", name: "Paraíba", stateLat: -7.12, stateLng: -36.95, capital: "João Pessoa", capLat: -7.1195, capLng: -34.8450, major: false, capAlign: "start" },
+      { uf: "PR", name: "Paraná", stateLat: -24.75, stateLng: -51.75, capital: "Curitiba", capLat: -25.4284, capLng: -49.2733, major: false, capAlign: "start" },
+      { uf: "PE", name: "Pernambuco", stateLat: -8.35, stateLng: -38.10, capital: "Recife", capLat: -8.0476, capLng: -34.8770, major: true, capAlign: "start" },
+      { uf: "PI", name: "Piauí", stateLat: -7.55, stateLng: -42.75, capital: "Teresina", capLat: -5.0892, capLng: -42.8019, major: false, capAlign: "end" },
+      { uf: "RJ", name: "Rio de Janeiro", stateLat: -22.15, stateLng: -42.55, capital: "Rio de Janeiro", capLat: -22.9068, capLng: -43.1729, major: true, capAlign: "start" },
+      { uf: "RN", name: "Rio Grande do Norte", stateLat: -5.85, stateLng: -36.75, capital: "Natal", capLat: -5.7945, capLng: -35.2110, major: false, capAlign: "start" },
+      { uf: "RS", name: "Rio Grande do Sul", stateLat: -29.80, stateLng: -53.55, capital: "Porto Alegre", capLat: -30.0346, capLng: -51.2177, major: true, capAlign: "start" },
+      { uf: "RO", name: "Rondônia", stateLat: -11.00, stateLng: -62.85, capital: "Porto Velho", capLat: -8.7612, capLng: -63.9004, major: false, capAlign: "end" },
+      { uf: "RR", name: "Roraima", stateLat: 1.95, stateLng: -61.45, capital: "Boa Vista", capLat: 2.8235, capLng: -60.6758, major: false, capAlign: "start" },
+      { uf: "SC", name: "Santa Catarina", stateLat: -27.25, stateLng: -50.65, capital: "Florianópolis", capLat: -27.5954, capLng: -48.5480, major: false, capAlign: "start" },
+      { uf: "SP", name: "São Paulo", stateLat: -22.10, stateLng: -48.85, capital: "São Paulo", capLat: -23.5505, capLng: -46.6333, major: true, capAlign: "start" },
+      { uf: "SE", name: "Sergipe", stateLat: -10.55, stateLng: -37.55, capital: "Aracaju", capLat: -10.9472, capLng: -37.0731, major: false, capAlign: "start" },
+      { uf: "TO", name: "Tocantins", stateLat: -9.85, stateLng: -48.25, capital: "Palmas", capLat: -10.1840, capLng: -48.3336, major: false, capAlign: "start" }
+    ];
+
+    // Nomes dos países em português (incluindo todos os países das 138 missões + referências geográficas)
+    const WORLD_COUNTRY_LABELS = [
+      // Tier 1: Países grandes / referência mundial
+      { name: "BRASIL", lat: -10.5, lng: -53.0, tier: 1, isBrazil: true },
+      { name: "ESTADOS UNIDOS", lat: 39.2, lng: -99.5, tier: 1 },
+      { name: "CANADÁ", lat: 57.5, lng: -104.0, tier: 1 },
+      { name: "MÉXICO", lat: 23.6, lng: -102.5, tier: 1 },
+      { name: "ARGENTINA", lat: -36.5, lng: -64.5, tier: 1 },
+      { name: "RÚSSIA", lat: 62.5, lng: 96.0, tier: 1 },
+      { name: "CHINA", lat: 35.8, lng: 103.5, tier: 1 },
+      { name: "ÍNDIA", lat: 22.5, lng: 79.0, tier: 1 },
+      { name: "AUSTRÁLIA", lat: -25.2, lng: 134.5, tier: 1 },
+      { name: "GROENLÂNDIA", lat: 72.5, lng: -42.0, tier: 1 },
+      { name: "ÁFRICA DO SUL", lat: -29.0, lng: 24.5, tier: 1 },
+      { name: "EGITO", lat: 26.8, lng: 30.0, tier: 1 },
+      { name: "ARGÉLIA", lat: 28.0, lng: 2.5, tier: 1 },
+      { name: "ARÁBIA SAUDITA", lat: 24.0, lng: 45.0, tier: 1 },
+      { name: "CAZAQUISTÃO", lat: 48.0, lng: 67.5, tier: 1 },
+
+      // Tier 2: Demais países com missões e referências regionais
+      { name: "CHILE", lat: -31.5, lng: -71.5, tier: 2 },
+      { name: "PERU", lat: -9.8, lng: -75.8, tier: 2 },
+      { name: "COLÔMBIA", lat: 4.0, lng: -73.2, tier: 2 },
+      { name: "BOLÍVIA", lat: -16.8, lng: -64.8, tier: 2 },
+      { name: "PARAGUAI", lat: -23.5, lng: -58.2, tier: 2 },
+      { name: "EQUADOR", lat: -1.5, lng: -78.6, tier: 2 },
+      { name: "VENEZUELA", lat: 7.5, lng: -66.2, tier: 2 },
+      { name: "URUGUAI", lat: -32.8, lng: -55.8, tier: 2 },
+      { name: "PORTUGAL", lat: 39.5, lng: -8.8, tier: 2 },
+      { name: "ESPANHA", lat: 40.3, lng: -3.7, tier: 2 },
+      { name: "FRANÇA", lat: 46.7, lng: 2.4, tier: 2 },
+      { name: "ALEMANHA", lat: 51.2, lng: 10.4, tier: 2 },
+      { name: "INGLATERRA", lat: 52.3, lng: -1.5, tier: 2 },
+      { name: "ESCÓCIA/IRLANDA", lat: 56.8, lng: -5.5, tier: 2 },
+      { name: "NORUEGA", lat: 63.0, lng: 10.2, tier: 2 },
+      { name: "SUÉCIA", lat: 62.5, lng: 16.5, tier: 2 },
+      { name: "ITÁLIA", lat: 42.5, lng: 12.6, tier: 2 },
+      { name: "TURQUIA", lat: 39.0, lng: 35.2, tier: 2 },
+      { name: "RD CONGO", lat: -3.2, lng: 23.6, tier: 2 },
+      { name: "QUÊNIA", lat: 0.5, lng: 37.8, tier: 2 },
+      { name: "NIGÉRIA", lat: 9.2, lng: 8.2, tier: 2 },
+      { name: "GANA", lat: 7.8, lng: -1.2, tier: 2 },
+      { name: "MADAGASCAR", lat: -19.5, lng: 46.8, tier: 2 },
+      { name: "MOÇAMBIQUE", lat: -18.5, lng: 35.5, tier: 2 },
+      { name: "ZIMBÁBUE", lat: -19.2, lng: 29.8, tier: 2 },
+      { name: "ANGOLA", lat: -12.3, lng: 17.5, tier: 2 },
+      { name: "ETIÓPIA", lat: 8.8, lng: 39.5, tier: 2 },
+      { name: "MARROCOS", lat: 31.8, lng: -6.5, tier: 2 },
+      { name: "JAPÃO", lat: 36.2, lng: 138.2, tier: 2 },
+      { name: "COREIA DO SUL", lat: 36.4, lng: 127.8, tier: 2 },
+      { name: "TAILÂNDIA", lat: 15.6, lng: 101.0, tier: 2 },
+      { name: "VIETNÃ", lat: 16.5, lng: 107.6, tier: 2 },
+      { name: "INDONÉSIA", lat: -2.2, lng: 114.5, tier: 2 },
+      { name: "FILIPINAS", lat: 12.8, lng: 122.5, tier: 2 },
+      { name: "PAPUA-NOVA GUINÉ", lat: -6.3, lng: 145.5, tier: 2 },
+      { name: "NOVA ZELÂNDIA", lat: -42.0, lng: 172.5, tier: 2 },
+
+      // Tier 3: Países menores / ilhas / regiões densas
+      { name: "COSTA RICA", lat: 9.8, lng: -84.0, tier: 3 },
+      { name: "HONDURAS", lat: 14.8, lng: -86.6, tier: 3 },
+      { name: "CUBA", lat: 21.8, lng: -79.2, tier: 3 },
+      { name: "JAMAICA", lat: 18.1, lng: -77.3, tier: 3 },
+      { name: "HAITI", lat: 19.0, lng: -72.8, tier: 3 },
+      { name: "REP. DOMINICANA", lat: 18.9, lng: -70.1, tier: 3 },
+      { name: "GUIANA", lat: 5.2, lng: -58.9, tier: 3 },
+      { name: "BARBADOS", lat: 13.2, lng: -59.5, tier: 3 },
+      { name: "BÉLGICA/P. BAIXOS", lat: 51.6, lng: 4.8, tier: 3 },
+      { name: "DINAMARCA", lat: 56.1, lng: 10.2, tier: 3 },
+      { name: "COSTA DO MARFIM", lat: 7.6, lng: -5.5, tier: 3 },
+      { name: "SERRA LEOA", lat: 8.5, lng: -11.8, tier: 3 },
+      { name: "CAMBOJA", lat: 12.6, lng: 104.9, tier: 3 },
+      { name: "TAIWAN", lat: 23.8, lng: 121.0, tier: 3 },
+      { name: "HAVAÍ", lat: 20.6, lng: -156.8, tier: 3 },
+      { name: "SAMOA", lat: -13.9, lng: -171.8, tier: 3 },
+      { name: "VANUATU", lat: -16.8, lng: 168.0, tier: 3 },
+      { name: "ISLÂNDIA", lat: 64.9, lng: -18.8, tier: 3 }
+    ];
+
+    // Converte um anel [[lng, lat], ...] em caminho SVG tratando cortes no antimeridiano (±180°)
     function ringToSvgPath(ring) {
       if (!ring || ring.length < 3) return '';
 
-      // Filtra anéis que estejam quase inteiramente na Antártida (lat média < -60)
       let latSum = 0;
       for (let i = 0; i < ring.length; i++) {
         latSum += ring[i][1];
       }
       if (latSum / ring.length < -60) return '';
 
-      // Divide o anel em sub-anéis sempre que houver salto > 180° em longitude
       const subRings = [[]];
       for (let i = 0; i < ring.length; i++) {
         const pt = ring[i];
         if (i > 0) {
           const prev = ring[i - 1];
-          const diffLng = pt[0] - prev[0];
-          if (Math.abs(diffLng) > 180) {
+          if (Math.abs(pt[0] - prev[0]) > 180) {
             const d1 = 180 - Math.abs(prev[0]);
             const d2 = 180 - Math.abs(pt[0]);
             const t = (d1 + d2) > 0 ? d1 / (d1 + d2) : 0.5;
             const crossLat = prev[1] + (pt[1] - prev[1]) * t;
-            const edgePrev = prev[0] >= 0 ? 180 : -180;
-            const edgeCurr = pt[0] >= 0 ? 180 : -180;
-            subRings[subRings.length - 1].push([edgePrev, crossLat]);
-            subRings.push([[edgeCurr, crossLat]]);
+            subRings[subRings.length - 1].push([prev[0] >= 0 ? 180 : -180, crossLat]);
+            subRings.push([[pt[0] >= 0 ? 180 : -180, crossLat]]);
           }
         }
         subRings[subRings.length - 1].push(pt);
       }
 
-      // Une o último sub-anel ao primeiro quando o anel original é fechado no mesmo hemisfério
       if (subRings.length > 1) {
         const firstStart = subRings[0][0];
         const lastEnd = subRings[subRings.length - 1][subRings[subRings.length - 1].length - 1];
@@ -659,81 +788,17 @@
       return pathData;
     }
 
-    function buildOfflineWorldSvg() {
-      return OFFLINE_LAND_POLYGONS.map(ring => {
-        const d = ringToSvgPath(ring);
-        if (!d) return '';
-        return `<path d="${d}" fill="#F4F1EA" stroke="#94A3B8" stroke-width="0.9" stroke-linejoin="round" />`;
-      }).join('');
-    }
-
-    const OFFLINE_WORLD_SVG = buildOfflineWorldSvg();
-
-    // Constrói grade sutil de paralelos e meridianos
-    function buildGraticuleSvg() {
-      let lines = '';
-      // Paralelos
-      [-30, 0, 30, 60].forEach(lat => {
-        const [, y] = project(lat, 0);
-        const isEquator = lat === 0;
-        lines += `<line x1="0" y1="${y.toFixed(1)}" x2="${MAP_WIDTH}" y2="${y.toFixed(1)}" stroke="#64748B" stroke-opacity="${isEquator ? '0.24' : '0.14'}" stroke-width="${isEquator ? '0.9' : '0.6'}" ${isEquator ? 'stroke-dasharray="4 4"' : ''} />`;
-      });
-      // Meridianos
-      for (let lng = -150; lng <= 150; lng += 30) {
-        const [x] = project(0, lng);
-        lines += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${MAP_HEIGHT}" stroke="#64748B" stroke-opacity="0.14" stroke-width="0.6" />`;
-      }
-      return lines;
-    }
-
-    const GRATICULE_SVG = buildGraticuleSvg();
-
-    // Decodificador puro de TopoJSON em ~30 linhas (sem dependências externas)
-    function decodeTopoJsonCountries(topology) {
-      const obj = topology?.objects?.countries || Object.values(topology?.objects || {})[0];
-      if (!obj || !topology.arcs) return [];
-      const [sx, sy] = topology.transform?.scale || [1, 1];
-      const [tx, ty] = topology.transform?.translate || [0, 0];
-
-      const decodedArcs = topology.arcs.map(arc => {
-        let x = 0;
-        let y = 0;
-        return arc.map(([dx, dy]) => {
-          x += dx;
-          y += dy;
-          return [x * sx + tx, y * sy + ty];
-        });
-      });
-
-      const stitchRing = (arcIndices) => {
-        const coords = [];
-        for (const idx of arcIndices) {
-          const pts = idx < 0 ? decodedArcs[~idx].slice().reverse() : decodedArcs[idx];
-          for (let i = coords.length > 0 ? 1 : 0; i < pts.length; i++) {
-            coords.push(pts[i]);
-          }
-        }
-        return coords;
-      };
-
-      const features = [];
-      for (const geom of (obj.geometries || [])) {
-        if (geom.type === 'Polygon') {
-          features.push({ id: geom.id, properties: geom.properties || {}, geometry: { type: 'Polygon', coordinates: geom.arcs.map(stitchRing) } });
-        } else if (geom.type === 'MultiPolygon') {
-          features.push({ id: geom.id, properties: geom.properties || {}, geometry: { type: 'MultiPolygon', coordinates: geom.arcs.map(poly => poly.map(stitchRing)) } });
-        }
-      }
-      return features;
-    }
-
-    function featuresToSvgMarkup(features) {
+    // Conversor puro de GeoJSON para markup SVG (sem dependências externas)
+    function geoJsonToSvgPaths(geojson, { fill, stroke, strokeWidth, skipAntarctica = true, className = '' }) {
+      const features = geojson?.features || [];
       let markup = '';
       for (const feat of features) {
-        const idStr = String(feat.id ?? '').toUpperCase();
-        const nameStr = String(feat.properties?.name ?? feat.properties?.NAME ?? '').toLowerCase();
-        if (idStr === '010' || idStr === '10' || idStr === 'ATA' || nameStr.includes('antarctica')) {
-          continue;
+        if (skipAntarctica) {
+          const idStr = String(feat.id ?? '').toUpperCase();
+          const nameStr = String(feat.properties?.name ?? feat.properties?.NAME ?? '').toLowerCase();
+          if (idStr === '010' || idStr === '10' || idStr === 'ATA' || nameStr.includes('antarctica')) {
+            continue;
+          }
         }
         const geom = feat.geometry;
         if (!geom || !geom.coordinates) continue;
@@ -752,47 +817,205 @@
         }
 
         if (d) {
-          markup += `<path d="${d}" fill="#F4F1EA" stroke="#94A3B8" stroke-width="0.65" stroke-linejoin="round" />`;
+          markup += `<path class="${className}" d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" />`;
         }
       }
       return markup;
     }
 
-    // Camada 2: Upgrade silencioso em segundo plano para fronteiras de todos os países
+    function buildOfflineWorldSvg() {
+      return OFFLINE_LAND_POLYGONS.map(ring => {
+        const d = ringToSvgPath(ring);
+        return d ? `<path class="world-border-path" d="${d}" fill="#F5F2EB" stroke="#94A3B8" stroke-width="0.95" stroke-linejoin="round" />` : '';
+      }).join('');
+    }
+
+    function buildOfflineBrazilSvg() {
+      return OFFLINE_BRAZIL_STATES.map(ring => {
+        const d = ringToSvgPath(ring);
+        return d ? `<path class="br-state-path" d="${d}" fill="#EFE9D8" stroke="#7E91A8" stroke-width="0.7" stroke-linejoin="round" />` : '';
+      }).join('');
+    }
+
+    function buildGraticuleSvg() {
+      let lines = '';
+      [-30, 0, 30, 60].forEach(lat => {
+        const [, y] = project(lat, 0);
+        const isEquator = lat === 0;
+        lines += `<line x1="0" y1="${y.toFixed(1)}" x2="${MAP_WIDTH}" y2="${y.toFixed(1)}" stroke="#64748B" stroke-opacity="${isEquator ? '0.24' : '0.14'}" stroke-width="${isEquator ? '0.9' : '0.6'}" ${isEquator ? 'stroke-dasharray="5 5"' : ''} />`;
+      });
+      for (let lng = -150; lng <= 150; lng += 30) {
+        const [x] = project(0, lng);
+        lines += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${MAP_HEIGHT}" stroke="#64748B" stroke-opacity="0.14" stroke-width="0.6" />`;
+      }
+      return lines;
+    }
+
+    function buildCountryLabelsSvg() {
+      return WORLD_COUNTRY_LABELS.map(c => {
+        const [x, y] = project(c.lat, c.lng);
+        const baseSize = c.tier === 1 ? 10.5 : (c.tier === 2 ? 7.6 : 6.4);
+        return `<text
+          class="country-label-text map-label-halo"
+          data-tier="${c.tier}"
+          data-base-size="${baseSize}"
+          data-is-brazil="${c.isBrazil ? '1' : '0'}"
+          x="${x.toFixed(1)}"
+          y="${y.toFixed(1)}"
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-size="${baseSize}"
+          stroke-width="2.4"
+        >${escapeHtml(c.name)}</text>`;
+      }).join('');
+    }
+
+    function buildBrazilLabelsSvg() {
+      let markup = '';
+
+      // 1. Siglas UF (visão mundial) e Nomes Completos dos 27 estados (ao dar zoom)
+      for (const s of BRAZIL_STATES_DATA) {
+        const [sx, sy] = project(s.stateLat, s.stateLng);
+        markup += `<text
+          class="br-uf-label map-label-halo"
+          data-base-size="6.4"
+          x="${sx.toFixed(1)}"
+          y="${sy.toFixed(1)}"
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-size="6.4"
+          stroke-width="1.8"
+        >${escapeHtml(s.uf)}</text>`;
+
+        markup += `<text
+          class="br-full-label map-label-halo"
+          data-base-size="9.5"
+          x="${sx.toFixed(1)}"
+          y="${sy.toFixed(1)}"
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-size="9.5"
+          stroke-width="2.4"
+          opacity="0"
+        >${escapeHtml(s.name)} (${escapeHtml(s.uf)})</text>`;
+      }
+
+      // 2. Todas as 27 capitais brasileiras com marcador discreto
+      for (const s of BRAZIL_STATES_DATA) {
+        const [cx, cy] = project(s.capLat, s.capLng);
+        const isEnd = s.capAlign === 'end';
+        const dx = isEnd ? -4.5 : 4.5;
+        const anchor = isEnd ? 'end' : 'start';
+        const capClass = s.major ? 'br-cap-major' : 'br-cap-minor';
+        const markerShape = s.isFederal
+          ? `<polygon points="0,-3.4 0.95,-1.05 3.4,-1.05 1.45,0.5 2.15,2.95 0,1.45 -2.15,2.95 -1.45,0.5 -3.4,-1.05 -0.95,-1.05" fill="#D4AF37" stroke="#0F172A" stroke-width="0.6" />`
+          : `<circle cx="0" cy="0" r="1.9" fill="#FFFFFF" stroke="#0F172A" stroke-width="0.95" />`;
+
+        markup += `<g
+          class="br-cap-group ${capClass}"
+          data-cx="${cx.toFixed(2)}"
+          data-cy="${cy.toFixed(2)}"
+          transform="translate(${cx.toFixed(2)}, ${cy.toFixed(2)})"
+        >
+          ${markerShape}
+          <text
+            class="br-cap-text map-label-halo"
+            x="${dx}"
+            y="0.5"
+            text-anchor="${anchor}"
+            dominant-baseline="central"
+            font-size="7.5"
+            stroke-width="2.1"
+          >${escapeHtml(s.capital)}</text>
+        </g>`;
+      }
+
+      return markup;
+    }
+
+    const OFFLINE_WORLD_SVG = buildOfflineWorldSvg();
+    const OFFLINE_BRAZIL_SVG = buildOfflineBrazilSvg();
+    const GRATICULE_SVG = buildGraticuleSvg();
+    const COUNTRY_LABELS_SVG = buildCountryLabelsSvg();
+    const BRAZIL_LABELS_SVG = buildBrazilLabelsSvg();
+
+    // Upgrade silencioso em segundo plano: fronteiras oficiais dos países do mundo
     async function upgradeWorldMapInBackground() {
       if (state.detailedWorldSvg || state.detailedWorldLoading) return;
       state.detailedWorldLoading = true;
 
-      const sources = [
-        { type: 'geojson', url: 'https://cdn.jsdelivr.net/gh/holtzy/D3-graph-gallery@master/DATA/world.geojson' },
-        { type: 'geojson', url: 'https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json' },
-        { type: 'topojson', url: 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json' }
+      const urls = [
+        'https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson',
+        'https://cdn.jsdelivr.net/gh/holtzy/D3-graph-gallery@master/DATA/world.geojson',
+        'https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json'
       ];
 
-      for (const src of sources) {
+      for (const url of urls) {
         try {
-          const res = await fetch(src.url);
+          const res = await fetch(url);
           if (!res.ok) continue;
           const data = await res.json();
-          const features = src.type === 'topojson'
-            ? decodeTopoJsonCountries(data)
-            : (data.features || []);
-
-          const svgMarkup = featuresToSvgMarkup(features);
+          const svgMarkup = geoJsonToSvgPaths(data, {
+            fill: '#F5F2EB',
+            stroke: '#94A3B8',
+            strokeWidth: '0.75',
+            skipAntarctica: true,
+            className: 'world-border-path'
+          });
           if (svgMarkup && svgMarkup.length > 5000) {
             state.detailedWorldSvg = svgMarkup;
             const landLayer = document.getElementById('world-land-layer');
             if (landLayer) {
               landLayer.innerHTML = svgMarkup;
+              updateZoomResponsiveStyles(state.currentZoom);
             }
             break;
           }
         } catch (_silentErr) {
-          // Falha silenciosa: mantém a Camada 1 embutida sem exibir erro
+          // Mantém camada offline embutida silenciosamente
         }
       }
 
       state.detailedWorldLoading = false;
+    }
+
+    // Upgrade silencioso em segundo plano: fronteiras oficiais das 27 UFs do Brasil
+    async function upgradeBrazilStatesInBackground() {
+      if (state.detailedBrazilSvg || state.detailedBrazilLoading) return;
+      state.detailedBrazilLoading = true;
+
+      const urls = [
+        'https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson',
+        'https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=UF'
+      ];
+
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const svgMarkup = geoJsonToSvgPaths(data, {
+            fill: '#EFE9D8',
+            stroke: '#7E91A8',
+            strokeWidth: '0.65',
+            skipAntarctica: false,
+            className: 'br-state-path'
+          });
+          if (svgMarkup && svgMarkup.length > 2000) {
+            state.detailedBrazilSvg = svgMarkup;
+            const brLayer = document.getElementById('brazil-states-layer');
+            if (brLayer) {
+              brLayer.innerHTML = svgMarkup;
+              updateZoomResponsiveStyles(state.currentZoom);
+            }
+            break;
+          }
+        } catch (_silentErr) {
+          // Mantém polígonos offline das 27 UFs silenciosamente
+        }
+      }
+
+      state.detailedBrazilLoading = false;
     }
 
     // =========================================================================
@@ -1114,9 +1337,15 @@
 
     function cleanupMapIfLeaving() {
       if (state.route !== 'mapa') {
+        if (state.animFrame) {
+          cancelAnimationFrame(state.animFrame);
+          state.animFrame = null;
+        }
         state.mapRenderedSessionId = null;
         state.activePopoverMission = null;
         state.highlightedMission = null;
+        state.viewBox = { x: 0, y: 0, w: MAP_WIDTH, h: MAP_HEIGHT };
+        state.currentZoom = 1;
         if (state.highlightTimer) {
           clearTimeout(state.highlightTimer);
           state.highlightTimer = null;
@@ -1198,7 +1427,7 @@
                 <form id="create-session-form" class="space-y-4">
                   <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nome do Casal *</label>
-                    <input id="input-couple-name" type="text" required placeholder="Ex.: Presidente & Síster Silva ou João & Maria"
+                    <input id="input-couple-name" type="text" required placeholder="Ex.: Élder & Síster Silva ou João & Maria"
                       class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gold-500 text-sm" />
                   </div>
                   <div>
@@ -1293,7 +1522,7 @@
                       <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
                         <span>🎉 Revelar Missão Oficial</span>
                       </h3>
-                      <p class="text-xs text-slate-500">Ao confirmar, o Mapa Mundi ao vivo destaca a missão oficial em dourado, solta confetes e exibe quem acertou!</p>
+                      <p class="text-xs text-slate-500">Ao confirmar, o Mapa Mundi ao vivo dá zoom até a missão, solta confetes e destaca quem acertou!</p>
                     </div>
                   </div>
 
@@ -1402,9 +1631,14 @@
             'Excluir Sessão',
             `Deseja realmente excluir a sessão "${s?.coupleName || ''}" e todos os seus palpites?`,
             async () => {
-              await deleteSessionAndGuesses(id);
-              if (state.selectedSessionId === id) state.selectedSessionId = null;
-              showToast('Sessão excluída.', 'info');
+              try {
+                await deleteSessionAndGuesses(id);
+                if (state.selectedSessionId === id) state.selectedSessionId = null;
+                showToast('Sessão excluída.', 'info');
+              } catch (err) {
+                console.error(err);
+                showToast('Erro ao excluir sessão.', 'error');
+              }
             }
           );
         });
@@ -1416,6 +1650,7 @@
         document.getElementById('btn-open-guess')?.addEventListener('click', () => navigate('palpite', activeSession.id));
         document.getElementById('btn-copy-link')?.addEventListener('click', () => copyToClipboard(getGuestLink(activeSession.id)));
 
+        // Autocomplete para Revelar Missão Oficial
         const acContainer = document.getElementById('official-mission-ac');
         const officialAc = createMissionAutocomplete(acContainer, {
           placeholder: 'Pesquise a missão oficial do casal...',
@@ -1428,13 +1663,23 @@
             showToast('Selecione uma missão válida da lista para revelar.', 'warning');
             return;
           }
-          await setOfficialMission(activeSession.id, val);
-          showToast('Missão oficial revelada! 🎉', 'success');
+          try {
+            await setOfficialMission(activeSession.id, val);
+            showToast('Missão oficial revelada! 🎉', 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('Erro ao revelar missão oficial.', 'error');
+          }
         });
 
         document.getElementById('btn-clear-reveal')?.addEventListener('click', async () => {
-          await setOfficialMission(activeSession.id, null);
-          showToast('Revelação removida.', 'info');
+          try {
+            await setOfficialMission(activeSession.id, null);
+            showToast('Revelação removida.', 'info');
+          } catch (err) {
+            console.error(err);
+            showToast('Erro ao limpar revelação.', 'error');
+          }
         });
 
         document.getElementById('btn-clear-guesses')?.addEventListener('click', () => {
@@ -1442,8 +1687,13 @@
             'Limpar Palpites',
             'Deseja remover todos os palpites desta sessão?',
             async () => {
-              await clearSessionGuesses(activeSession.id);
-              showToast('Todos os palpites foram removidos.', 'info');
+              try {
+                await clearSessionGuesses(activeSession.id);
+                showToast('Todos os palpites foram removidos.', 'info');
+              } catch (err) {
+                console.error(err);
+                showToast('Erro ao limpar palpites.', 'error');
+              }
             }
           );
         });
@@ -1451,8 +1701,13 @@
         root.querySelectorAll('[data-delete-guess]').forEach(btn => {
           btn.addEventListener('click', async () => {
             const gId = btn.getAttribute('data-delete-guess');
-            await deleteGuess(gId);
-            showToast('Palpite removido.', 'info');
+            try {
+              await deleteGuess(gId);
+              showToast('Palpite removido.', 'info');
+            } catch (err) {
+              console.error(err);
+              showToast('Erro ao remover palpite.', 'error');
+            }
           });
         });
       }
@@ -1483,6 +1738,7 @@
 
       root.innerHTML = `
         <div class="flex-1 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white flex flex-col items-center justify-center p-6 sm:p-10 relative overflow-hidden">
+          <!-- Decoração sutil -->
           <div class="absolute inset-0 pointer-events-none opacity-15" style="background-image: radial-gradient(#D4AF37 1px, transparent 1px); background-size: 28px 28px;"></div>
 
           <div class="relative z-10 max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 gap-8 items-center bg-navy-900/70 backdrop-blur-md p-8 sm:p-10 rounded-3xl border border-gold-500/30 shadow-2xl animate-fade-up">
@@ -1531,7 +1787,7 @@
             </div>
           </div>
 
-          <!-- Ajuste discreto de URL base -->
+          <!-- Opção discreta para ajustar URL base -->
           <div class="relative z-10 mt-6 max-w-2xl w-full text-center">
             <details class="inline-block text-left">
               <summary class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer select-none">Ajustar URL base do QR Code (se hospedado em outro domínio)</summary>
@@ -1545,8 +1801,10 @@
         </div>
       `;
 
+      // Gerar QR Code nítido
       const qrContainer = document.getElementById('main-qrcode');
       if (qrContainer && typeof QRCode !== 'undefined') {
+        qrContainer.innerHTML = '';
         new QRCode(qrContainer, {
           text: guestUrl,
           width: 240,
@@ -1581,6 +1839,7 @@
       const sessionId = state.routeSessionId;
       const session = sessionId ? getSessionById(sessionId) : null;
 
+      // Caso acesse #palpite sem ID de sessão válido
       if (!session) {
         const sortedSessions = [...state.sessions].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
         root.innerHTML = `
@@ -1627,6 +1886,7 @@
         return;
       }
 
+      // Tela de confirmação após envio
       if (submittedData) {
         root.innerHTML = `
           <div class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-cream">
@@ -1663,6 +1923,7 @@
         return;
       }
 
+      // Formulário mobile-first de palpites
       root.innerHTML = `
         <div class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-cream">
           <div class="max-w-lg w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 animate-fade-up">
@@ -1761,7 +2022,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // PÁGINA 4: MAPA MUNDI FIXO AO VIVO (#mapa?session=ID)
+    // PÁGINA 4: MAPA MUNDI VETORIAL FIXO COM ZOOM SUAVE (#mapa?session=ID)
     // -------------------------------------------------------------------------
     function resizeMapStage() {
       const container = document.getElementById('live-map-container');
@@ -1794,6 +2055,194 @@
       }
     }
 
+    // Easing cinematográfico para Zoom In / Zoom Out
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    // Mantém bordas, nomes de países, estados/capitais do Brasil e bolinhas proporcionais ao zoom
+    function updateZoomResponsiveStyles(zoom) {
+      const svg = document.getElementById('world-svg');
+      if (!svg) return;
+
+      const pinScale = 1 / Math.pow(zoom, 0.78);
+      const labelScale = 1 / Math.pow(zoom, 0.85);
+      const borderScale = 1 / Math.pow(zoom, 0.75);
+
+      // 1. Espessura nítida das fronteiras
+      svg.querySelectorAll('.world-border-path').forEach(p => {
+        p.setAttribute('stroke-width', (0.75 * borderScale).toFixed(3));
+      });
+      svg.querySelectorAll('.br-state-path').forEach(p => {
+        p.setAttribute('stroke-width', (0.65 * borderScale).toFixed(3));
+      });
+
+      // 2. Rótulos dos países
+      svg.querySelectorAll('.country-label-text').forEach(t => {
+        const tier = Number(t.getAttribute('data-tier') || '2');
+        const isBrazil = t.getAttribute('data-is-brazil') === '1';
+        const baseSize = Number(t.getAttribute('data-base-size') || '8');
+        const fontSize = Math.max(2.1, baseSize * labelScale);
+        t.setAttribute('font-size', fontSize.toFixed(2));
+        t.setAttribute('stroke-width', (fontSize * 0.28).toFixed(2));
+
+        let opacity = 0.88;
+        if (isBrazil && zoom >= 2.1) {
+          opacity = 0; // Oculta "BRASIL" de perto para destacar os 27 estados
+        } else if (tier === 3) {
+          opacity = zoom >= 1.55 ? 0.92 : 0.62;
+        }
+        t.setAttribute('opacity', opacity.toFixed(2));
+      });
+
+      // 3. Estados do Brasil (UF na visão mundial -> Nome completo + UF ao dar zoom)
+      const showDetailedBrazil = zoom >= 2.1;
+      svg.querySelectorAll('.br-uf-label').forEach(t => {
+        const fontSize = Math.max(2.0, 6.2 * labelScale);
+        t.setAttribute('font-size', fontSize.toFixed(2));
+        t.setAttribute('stroke-width', (fontSize * 0.28).toFixed(2));
+        t.setAttribute('opacity', showDetailedBrazil ? '0' : '0.68');
+      });
+
+      svg.querySelectorAll('.br-full-label').forEach(t => {
+        const fontSize = Math.max(2.4, 9.2 * labelScale);
+        t.setAttribute('font-size', fontSize.toFixed(2));
+        t.setAttribute('stroke-width', (fontSize * 0.28).toFixed(2));
+        t.setAttribute('opacity', showDetailedBrazil ? '0.92' : '0');
+      });
+
+      // 4. Todas as 27 capitais brasileiras
+      const capScale = 1 / Math.pow(zoom, 0.84);
+      svg.querySelectorAll('.br-cap-group').forEach(g => {
+        const cx = g.getAttribute('data-cx');
+        const cy = g.getAttribute('data-cy');
+        const isMajor = g.classList.contains('br-cap-major');
+        g.setAttribute('transform', `translate(${cx}, ${cy}) scale(${capScale.toFixed(4)})`);
+        if (showDetailedBrazil) {
+          g.setAttribute('opacity', '0.98');
+        } else {
+          g.setAttribute('opacity', isMajor ? '0.72' : '0');
+        }
+      });
+
+      // 5. Bolinhas e rótulos dos convidados (proporcionais mesmo em zoom 5.5x)
+      svg.querySelectorAll('.svg-pin-group, .svg-official-group').forEach(g => {
+        const px = g.getAttribute('data-x');
+        const py = g.getAttribute('data-y');
+        g.setAttribute('transform', `translate(${px}, ${py}) scale(${pinScale.toFixed(4)})`);
+      });
+
+      // 6. Destaque do botão "Zoom Out (Visão Mundial)" quando estiver com zoom ativo
+      const zoomOutBtn = document.getElementById('btn-zoom-out');
+      if (zoomOutBtn) {
+        if (zoom > 1.08) {
+          zoomOutBtn.classList.remove('bg-white/95', 'hover:bg-white', 'text-navy-900', 'border-slate-200');
+          zoomOutBtn.classList.add('bg-navy-900', 'hover:bg-navy-800', 'text-gold-400', 'border-gold-500');
+        } else {
+          zoomOutBtn.classList.add('bg-white/95', 'hover:bg-white', 'text-navy-900', 'border-slate-200');
+          zoomOutBtn.classList.remove('bg-navy-900', 'hover:bg-navy-800', 'text-gold-400', 'border-gold-500');
+        }
+      }
+    }
+
+    function applyViewBox(vb) {
+      const svg = document.getElementById('world-svg');
+      if (!svg) return;
+      state.viewBox = { ...vb };
+      state.currentZoom = MAP_WIDTH / vb.w;
+      svg.setAttribute('viewBox', `${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}`);
+      updateZoomResponsiveStyles(state.currentZoom);
+      if (state.activePopoverMission) {
+        positionMissionPopover(state.activePopoverMission);
+      }
+    }
+
+    function animateViewBox(targetVb, durationMs = 900) {
+      if (state.animFrame) {
+        cancelAnimationFrame(state.animFrame);
+        state.animFrame = null;
+      }
+
+      const startVb = { ...state.viewBox };
+      const startTime = performance.now();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+        const eased = easeInOutCubic(progress);
+
+        const nextVb = {
+          x: startVb.x + (targetVb.x - startVb.x) * eased,
+          y: startVb.y + (targetVb.y - startVb.y) * eased,
+          w: startVb.w + (targetVb.w - startVb.w) * eased,
+          h: startVb.h + (targetVb.h - startVb.h) * eased
+        };
+
+        applyViewBox(nextVb);
+
+        if (progress < 1) {
+          state.animFrame = requestAnimationFrame(step);
+        } else {
+          state.animFrame = null;
+        }
+      }
+
+      state.animFrame = requestAnimationFrame(step);
+    }
+
+    function buildClampedViewBox(centerX, centerY, targetZoom) {
+      const z = Math.max(1, Math.min(8, targetZoom));
+      const w = MAP_WIDTH / z;
+      const h = MAP_HEIGHT / z;
+      const x = Math.max(0, Math.min(MAP_WIDTH - w, centerX - w / 2));
+      const y = Math.max(0, Math.min(MAP_HEIGHT - h, centerY - h / 2));
+      return { x, y, w, h };
+    }
+
+    function zoomToCoordinates(lat, lng, targetZoom = 4.5, durationMs = 900) {
+      const [cx, cy] = project(lat, lng);
+      const targetVb = buildClampedViewBox(cx, cy, targetZoom);
+      animateViewBox(targetVb, durationMs);
+    }
+
+    function getTargetZoomForMission(mission) {
+      const n = normalizeText(mission.name);
+      if (
+        n.includes('utah') ||
+        n.includes('brasil') ||
+        n.includes('filipinas') ||
+        n.includes('japao') ||
+        n.includes('portugal') ||
+        n.includes('espanha') ||
+        n.includes('franca') ||
+        n.includes('alemanha') ||
+        n.includes('inglaterra') ||
+        n.includes('belgica') ||
+        n.includes('dinamarca') ||
+        n.includes('escocia') ||
+        n.includes('costa rica') ||
+        n.includes('dominicana') ||
+        n.includes('haiti') ||
+        n.includes('jamaica') ||
+        n.includes('barbados') ||
+        n.includes('nigeria') ||
+        n.includes('gana')
+      ) {
+        return 5.5;
+      }
+      return 4.5;
+    }
+
+    function zoomToBrazil() {
+      closeMissionPopover();
+      zoomToCoordinates(-14.2, -51.8, 3.45, 850);
+    }
+
+    function resetWorldZoom() {
+      closeMissionPopover();
+      animateViewBox({ x: 0, y: 0, w: MAP_WIDTH, h: MAP_HEIGHT }, 820);
+    }
+
     function closeMissionPopover() {
       state.activePopoverMission = null;
       const popover = document.getElementById('map-popover');
@@ -1804,51 +2253,63 @@
       state.highlightedMission = missionName;
       if (state.highlightTimer) clearTimeout(state.highlightTimer);
 
-      document.querySelectorAll('.mission-pin.pin-highlight').forEach(el => {
-        el.classList.remove('pin-highlight');
-      });
+      const svg = document.getElementById('world-svg');
+      if (!svg) return;
 
-      const targetPin = Array.from(document.querySelectorAll('.mission-pin')).find(
+      svg.querySelectorAll('.pin-pulse-ring').forEach(el => el.remove());
+
+      const targetGroup = Array.from(svg.querySelectorAll('.svg-pin-group')).find(
         el => el.getAttribute('data-mission-pin') === missionName
       );
-      if (targetPin) {
-        void targetPin.offsetWidth;
-        targetPin.classList.add('pin-highlight');
+      if (targetGroup) {
+        const r = Number(targetGroup.getAttribute('data-base-r') || '6');
+        const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        ring.setAttribute('class', 'pin-pulse-ring');
+        ring.setAttribute('cx', '0');
+        ring.setAttribute('cy', '0');
+        ring.setAttribute('r', (r + 1.5).toFixed(1));
+        ring.setAttribute('fill', 'none');
+        ring.setAttribute('stroke', '#D4AF37');
+        ring.setAttribute('stroke-width', '2.5');
+        targetGroup.insertBefore(ring, targetGroup.firstChild);
+        // Move o grupo destacado para o topo da camada de pinos
+        targetGroup.parentNode?.appendChild(targetGroup);
       }
 
       state.highlightTimer = setTimeout(() => {
         state.highlightedMission = null;
-        if (targetPin) targetPin.classList.remove('pin-highlight');
-      }, 3600);
+        svg.querySelectorAll('.pin-pulse-ring').forEach(el => el.remove());
+      }, 4200);
     }
 
     function positionMissionPopover(missionName) {
       const container = document.getElementById('live-map-container');
+      const svgEl = document.getElementById('world-svg');
       const popover = document.getElementById('map-popover');
-      if (!container || !popover || popover.classList.contains('hidden')) return;
+      const mission = MISSION_BY_NAME.get(missionName);
+      if (!container || !svgEl || !popover || !mission || popover.classList.contains('hidden')) return;
 
-      const pinEl = Array.from(document.querySelectorAll('.mission-pin')).find(
-        el => el.getAttribute('data-mission-pin') === missionName
-      );
-      if (!pinEl) return;
+      const contRect = container.getBoundingClientRect();
+      const svgRect = svgEl.getBoundingClientRect();
+      const vb = state.viewBox;
+      const [mx, my] = project(mission.lat, mission.lng);
 
-      const containerRect = container.getBoundingClientRect();
-      const pinRect = pinEl.getBoundingClientRect();
-      const popW = popover.offsetWidth || 272;
-      const popH = popover.offsetHeight || 168;
-      const margin = 12;
+      const pinCenterX = (svgRect.left - contRect.left) + ((mx - vb.x) / vb.w) * svgRect.width;
+      const pinCenterY = (svgRect.top - contRect.top) + ((my - vb.y) / vb.h) * svgRect.height;
 
-      const pinCenterX = (pinRect.left - containerRect.left) + (pinRect.width / 2);
-      const pinCenterY = (pinRect.top - containerRect.top) + (pinRect.height / 2);
+      const popW = popover.offsetWidth || 280;
+      const popH = popover.offsetHeight || 175;
+      const margin = 14;
+      const rightLimit = state.sidebarOpen && contRect.width > 900 ? contRect.width - 344 : contRect.width - margin;
 
       let left = pinCenterX - (popW / 2);
-      left = Math.max(margin, Math.min(left, containerRect.width - popW - margin));
+      left = Math.max(margin, Math.min(left, Math.max(margin, rightLimit - popW)));
 
-      let top = pinCenterY - popH - 20;
+      let top = pinCenterY - popH - 26;
       if (top < margin) {
-        top = pinCenterY + 20;
+        top = pinCenterY + 26;
       }
-      top = Math.max(margin, Math.min(top, containerRect.height - popH - margin));
+      top = Math.max(margin, Math.min(top, contRect.height - popH - margin));
 
       popover.style.left = `${Math.round(left)}px`;
       popover.style.top = `${Math.round(top)}px`;
@@ -1896,6 +2357,14 @@
       });
     }
 
+    function zoomToMission(missionName) {
+      const mission = MISSION_BY_NAME.get(missionName);
+      if (!mission) return;
+      const targetZoom = getTargetZoomForMission(mission);
+      zoomToCoordinates(mission.lat, mission.lng, targetZoom, 900);
+      openMissionPopover(missionName);
+    }
+
     function renderMapPage() {
       const root = document.getElementById('app-root');
       const sessionId = state.routeSessionId || state.selectedSessionId || state.sessions[0]?.id;
@@ -1913,7 +2382,6 @@
         return;
       }
 
-      // Se o palco do mapa já está montado para esta sessão, apenas atualiza marcadores e ranking
       if (
         state.mapRenderedSessionId === session.id &&
         document.getElementById('live-map-container')?.dataset.sessionId === session.id
@@ -1925,26 +2393,70 @@
       state.mapRenderedSessionId = session.id;
       state.activePopoverMission = null;
       state.lastRevealedMission = null;
+      state.viewBox = { x: 0, y: 0, w: MAP_WIDTH, h: MAP_HEIGHT };
+      state.currentZoom = 1;
 
-      const initialLandMarkup = state.detailedWorldSvg || OFFLINE_WORLD_SVG;
+      const initialWorldMarkup = state.detailedWorldSvg || OFFLINE_WORLD_SVG;
+      const initialBrazilMarkup = state.detailedBrazilSvg || OFFLINE_BRAZIL_SVG;
 
       root.innerHTML = `
-        <div id="live-map-container" data-session-id="${session.id}" class="ocean-backdrop relative flex-1 w-full h-[calc(100vh-3.5rem)] overflow-hidden flex items-center justify-center ${state.showLabels ? '' : 'labels-hidden'}">
-          <!-- Palco Fixo 1200x620 do Mapa Mundi Vetorial (sempre carregado em 0ms) -->
+        <div id="live-map-container" data-session-id="${session.id}" class="ocean-backdrop relative flex-1 w-full h-[calc(100vh-3.5rem)] overflow-hidden flex items-center justify-center ${state.showLabels ? '' : 'labels-hidden'} ${state.showMapLabels ? '' : 'map-labels-hidden'}">
+          <!-- Palco Fixo 1600x840 do Mapa Mundi Vetorial de Alta Definição -->
           <div id="map-stage" class="relative shrink-0 select-none">
             <svg id="world-svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" class="w-full h-full block" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <linearGradient id="ocean-grad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#D9EBF7" />
-                  <stop offset="100%" stop-color="#CBE3F4" />
+                  <stop offset="100%" stop-color="#C5DFF2" />
                 </linearGradient>
+                <linearGradient id="dot-grad-first" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#F59E0B" />
+                  <stop offset="100%" stop-color="#D4AF37" />
+                </linearGradient>
+                <linearGradient id="dot-grad-second" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#3B82F6" />
+                  <stop offset="100%" stop-color="#1D4ED8" />
+                </linearGradient>
+                <linearGradient id="dot-grad-both" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#F59E0B" />
+                  <stop offset="49%" stop-color="#D4AF37" />
+                  <stop offset="51%" stop-color="#3B82F6" />
+                  <stop offset="100%" stop-color="#1D4ED8" />
+                </linearGradient>
+                <radialGradient id="dot-grad-official" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#FEF08A" />
+                  <stop offset="60%" stop-color="#D4AF37" />
+                  <stop offset="100%" stop-color="#B45309" />
+                </radialGradient>
+                <filter id="pin-shadow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#0F172A" flood-opacity="0.38" />
+                </filter>
               </defs>
+
+              <!-- Oceano -->
               <rect width="${MAP_WIDTH}" height="${MAP_HEIGHT}" fill="url(#ocean-grad)" />
+
+              <!-- Grade sutil -->
               <g id="world-graticule">${GRATICULE_SVG}</g>
-              <g id="world-land-layer" style="filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.08));">${initialLandMarkup}</g>
+
+              <!-- Países do mundo -->
+              <g id="world-land-layer" style="filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.08));">${initialWorldMarkup}</g>
+
+              <!-- 27 Estados do Brasil com destaque cartográfico suave -->
+              <g id="brazil-states-layer">${initialBrazilMarkup}</g>
+
+              <!-- Nomes dos países em português -->
+              <g id="world-country-labels">${COUNTRY_LABELS_SVG}</g>
+
+              <!-- Estados (UF/Nome) e todas as 27 Capitais do Brasil -->
+              <g id="brazil-labels-layer">${BRAZIL_LABELS_SVG}</g>
+
+              <!-- Bolinhas e rótulos dos convidados -->
+              <g id="svg-pins-layer"></g>
+
+              <!-- Marcador da Missão Oficial Revelada -->
+              <g id="svg-official-layer"></g>
             </svg>
-            <!-- Camada HTML sobreposta com exatamente o mesmo tamanho do SVG -->
-            <div id="pins-layer" class="absolute inset-0 pointer-events-none"></div>
           </div>
 
           <!-- Popover Flutuante de Detalhes da Missão -->
@@ -1978,9 +2490,18 @@
           </div>
 
           <!-- Controles Flutuantes Inferiores Esquerdos -->
-          <div class="absolute bottom-5 left-4 z-[500] flex flex-wrap items-center gap-2 pointer-events-auto">
+          <div class="absolute bottom-5 left-4 z-[500] flex flex-wrap items-center gap-2 pointer-events-auto max-w-[calc(100%-2rem)]">
+            <button id="btn-zoom-out" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition flex items-center gap-1.5" title="Voltar à visão mundial padrão (Esc)">
+              <span>Zoom Out (Visão Mundial)</span>
+            </button>
+            <button id="btn-focus-brazil" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
+              Focar Brasil
+            </button>
             <button id="btn-toggle-labels" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
               ${state.showLabels ? 'Ocultar Nomes' : 'Mostrar Nomes'}
+            </button>
+            <button id="btn-toggle-map-labels" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
+              ${state.showMapLabels ? 'Ocultar Países/Estados' : 'Mostrar Países/Estados'}
             </button>
             <button id="btn-map-fullscreen" class="px-3.5 py-2 rounded-xl bg-white/95 hover:bg-white text-navy-900 text-xs font-bold shadow-lg border border-slate-200 transition">
               Tela Cheia
@@ -2019,13 +2540,31 @@
 
       resizeMapStage();
 
-      // Eventos dos botões do mapa
+      // Eventos dos botões de controle do mapa
+      document.getElementById('btn-zoom-out')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetWorldZoom();
+      });
+
+      document.getElementById('btn-focus-brazil')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        zoomToBrazil();
+      });
+
       document.getElementById('btn-toggle-labels')?.addEventListener('click', () => {
         state.showLabels = !state.showLabels;
         const container = document.getElementById('live-map-container');
         const btn = document.getElementById('btn-toggle-labels');
         container.classList.toggle('labels-hidden', !state.showLabels);
         btn.textContent = state.showLabels ? 'Ocultar Nomes' : 'Mostrar Nomes';
+      });
+
+      document.getElementById('btn-toggle-map-labels')?.addEventListener('click', () => {
+        state.showMapLabels = !state.showMapLabels;
+        const container = document.getElementById('live-map-container');
+        const btn = document.getElementById('btn-toggle-map-labels');
+        container.classList.toggle('map-labels-hidden', !state.showMapLabels);
+        btn.textContent = state.showMapLabels ? 'Ocultar Países/Estados' : 'Mostrar Países/Estados';
       });
 
       document.getElementById('btn-map-fullscreen')?.addEventListener('click', () => {
@@ -2040,6 +2579,9 @@
         sb.classList.toggle('translate-x-0', state.sidebarOpen);
         sb.classList.toggle('translate-x-[120%]', !state.sidebarOpen);
         btn.textContent = state.sidebarOpen ? 'Ocultar Painel' : 'Ranking & Lista';
+        if (state.activePopoverMission) {
+          setTimeout(() => positionMissionPopover(state.activePopoverMission), 310);
+        }
       });
 
       document.getElementById('btn-map-qr')?.addEventListener('click', () => {
@@ -2069,7 +2611,7 @@
       document.getElementById('live-map-container')?.addEventListener('click', (e) => {
         if (
           e.target.closest('#map-popover') ||
-          e.target.closest('.mission-pin') ||
+          e.target.closest('.svg-pin-group') ||
           e.target.closest('[data-select-mission]')
         ) {
           return;
@@ -2077,14 +2619,16 @@
         closeMissionPopover();
       });
 
-      // Renderiza imediatamente os marcadores e dispara upgrade silencioso das fronteiras
       updateMapData(session);
+      updateZoomResponsiveStyles(state.currentZoom);
       upgradeWorldMapInBackground();
+      upgradeBrazilStatesInBackground();
     }
 
     function updateMapData(session) {
-      const pinsLayer = document.getElementById('pins-layer');
-      if (!pinsLayer) return;
+      const pinsLayer = document.getElementById('svg-pins-layer');
+      const officialLayer = document.getElementById('svg-official-layer');
+      if (!pinsLayer || !officialLayer) return;
 
       const guesses = getGuessesForSession(session.id);
 
@@ -2110,20 +2654,21 @@
       }
       state.currentMissionGroups = missionGroups;
 
-      // Renderiza bolinhas proporcionais posicionadas por porcentagem exata
-      let pinsHtml = '';
+      // Ordena do menor para o maior para bolinhas maiores ficarem por cima
+      const orderedGroups = [...missionGroups.values()].sort((a, b) => a.entries.length - b.entries.length);
+      const pinScale = 1 / Math.pow(state.currentZoom, 0.78);
 
-      missionGroups.forEach(({ mission, entries }) => {
+      let pinsSvg = '';
+      for (const { mission, entries } of orderedGroups) {
         const [x, y] = project(mission.lat, mission.lng);
-        const leftPct = (x / MAP_WIDTH) * 100;
-        const topPct = (y / MAP_HEIGHT) * 100;
-
         const count = entries.length;
-        const size = Math.min(25, Math.round(11 + Math.sqrt(count - 1) * 4));
+        const baseR = Math.min(13, 5.5 + Math.sqrt(count - 1) * 2.4);
 
         const hasFirst = entries.some(e => e.order === 1);
         const hasSecond = entries.some(e => e.order === 2);
-        const dotClass = hasFirst && hasSecond ? 'dot-both' : (hasFirst ? 'dot-first' : 'dot-second');
+        const fillUrl = hasFirst && hasSecond
+          ? 'url(#dot-grad-both)'
+          : (hasFirst ? 'url(#dot-grad-first)' : 'url(#dot-grad-second)');
 
         const uniqueNames = [...new Set(entries.map(e => e.guestName))];
         let labelText = uniqueNames.slice(0, 2).join(', ');
@@ -2131,43 +2676,152 @@
           labelText += ` +${uniqueNames.length - 2}`;
         }
 
-        const isHighlighted = state.highlightedMission === mission.name;
-        const countFontSize = Math.max(8, Math.round(size * 0.54));
+        const pillY = -(baseR + 14);
+        const estWidth = Math.max(36, labelText.length * 5.8 + 14);
+        const countFontSize = Math.max(6.8, Math.min(11, baseR * 0.95));
 
-        pinsHtml += `
-          <div
-            class="mission-pin ${isHighlighted ? 'pin-highlight' : ''}"
+        pinsSvg += `
+          <g
+            class="svg-pin-group"
             data-mission-pin="${escapeHtml(mission.name)}"
-            style="left: ${leftPct.toFixed(4)}%; top: ${topPct.toFixed(4)}%; z-index: ${isHighlighted ? 90 : (10 + Math.min(count, 50))};"
+            data-x="${x.toFixed(2)}"
+            data-y="${y.toFixed(2)}"
+            data-base-r="${baseR.toFixed(2)}"
+            transform="translate(${x.toFixed(2)}, ${y.toFixed(2)}) scale(${pinScale.toFixed(4)})"
           >
-            <div class="guest-label">${escapeHtml(labelText)}</div>
-            <button
-              type="button"
-              class="mission-dot ${dotClass}"
-              style="width: ${size}px; height: ${size}px;"
-              aria-label="${escapeHtml(mission.name)} (${count} ${count === 1 ? 'palpite' : 'palpites'})"
-            >
-              ${count >= 2 ? `<span class="mission-dot-count" style="font-size: ${countFontSize}px;">${count}</span>` : ''}
-            </button>
-          </div>
+            ${state.highlightedMission === mission.name ? `
+              <circle class="pin-pulse-ring" cx="0" cy="0" r="${(baseR + 1.5).toFixed(1)}" fill="none" stroke="#D4AF37" stroke-width="2.5" />
+            ` : ''}
+            <circle
+              class="svg-pin-dot"
+              cx="0"
+              cy="0"
+              r="${baseR.toFixed(2)}"
+              fill="${fillUrl}"
+              stroke="#FFFFFF"
+              stroke-width="1.8"
+              filter="url(#pin-shadow)"
+            />
+            ${count >= 2 ? `
+              <text
+                x="0"
+                y="0.6"
+                text-anchor="middle"
+                dominant-baseline="central"
+                fill="#FFFFFF"
+                font-size="${countFontSize.toFixed(1)}"
+                font-weight="800"
+                style="pointer-events: none; user-select: none;"
+              >${count}</text>
+            ` : ''}
+            <g class="svg-guest-label" transform="translate(0, ${pillY.toFixed(1)})">
+              <rect
+                class="svg-pill-bg"
+                x="${(-estWidth / 2).toFixed(1)}"
+                y="-8.5"
+                width="${estWidth.toFixed(1)}"
+                height="17"
+                rx="8.5"
+                fill="rgba(15, 23, 42, 0.9)"
+                stroke="rgba(212, 175, 55, 0.72)"
+                stroke-width="1"
+              />
+              <text
+                class="svg-pill-text"
+                x="0"
+                y="0.4"
+                text-anchor="middle"
+                dominant-baseline="central"
+                fill="#FAF9F6"
+                font-size="9.5"
+                font-weight="600"
+              >${escapeHtml(labelText)}</text>
+            </g>
+          </g>
         `;
+      }
+
+      pinsLayer.innerHTML = pinsSvg;
+
+      // Ajusta exatamente a largura de cada pílula de nome com base no texto renderizado
+      pinsLayer.querySelectorAll('.svg-guest-label').forEach(labelG => {
+        const textEl = labelG.querySelector('.svg-pill-text');
+        const rectEl = labelG.querySelector('.svg-pill-bg');
+        if (textEl && rectEl && typeof textEl.getComputedTextLength === 'function') {
+          const textW = textEl.getComputedTextLength();
+          if (textW > 0) {
+            const padW = textW + 14;
+            rectEl.setAttribute('x', (-padW / 2).toFixed(1));
+            rectEl.setAttribute('width', padW.toFixed(1));
+          }
+        }
       });
 
-      // Destaque de Revelação Oficial
+      // Clique em qualquer bolinha ou rótulo no mapa executa Zoom In suave + Popover
+      pinsLayer.querySelectorAll('.svg-pin-group').forEach(pinG => {
+        pinG.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const mName = pinG.getAttribute('data-mission-pin');
+          if (mName) zoomToMission(mName);
+        });
+      });
+
+      // Destaque e Zoom In automático para a Missão Oficial Revelada
       const banner = document.getElementById('official-reveal-banner');
       if (session.officialMission && MISSION_BY_NAME.has(session.officialMission)) {
         const official = MISSION_BY_NAME.get(session.officialMission);
         const winners = guesses.filter(g => g.guess1 === official.name || g.guess2 === official.name);
         const [ox, oy] = project(official.lat, official.lng);
-        const leftPct = (ox / MAP_WIDTH) * 100;
-        const topPct = (oy / MAP_HEIGHT) * 100;
+        const officialText = `⭐ ${official.name}`;
+        const estOffW = Math.max(90, officialText.length * 6.5 + 22);
 
-        pinsHtml += `
-          <div class="official-pin" style="left: ${leftPct.toFixed(4)}%; top: ${topPct.toFixed(4)}%;">
-            <div class="official-label">⭐ ${escapeHtml(official.name)}</div>
-            <div class="mission-official-dot"></div>
-          </div>
+        officialLayer.innerHTML = `
+          <g
+            class="svg-official-group"
+            data-x="${ox.toFixed(2)}"
+            data-y="${oy.toFixed(2)}"
+            transform="translate(${ox.toFixed(2)}, ${oy.toFixed(2)}) scale(${pinScale.toFixed(4)})"
+            style="pointer-events: none;"
+          >
+            <circle class="official-pulse-ring" cx="0" cy="0" r="13" fill="none" stroke="#D4AF37" stroke-width="3" />
+            <circle cx="0" cy="0" r="12" fill="url(#dot-grad-official)" stroke="#FFFFFF" stroke-width="2.5" filter="url(#pin-shadow)" />
+            <polygon points="0,-6.5 1.9,-2.1 6.7,-2.1 2.8,0.9 4.2,5.6 0,2.7 -4.2,5.6 -2.8,0.9 -6.7,-2.1 -1.9,-2.1" fill="#0F172A" />
+            <g class="svg-official-pill" transform="translate(0, -26)">
+              <rect
+                class="svg-official-bg"
+                x="${(-estOffW / 2).toFixed(1)}"
+                y="-11"
+                width="${estOffW.toFixed(1)}"
+                height="22"
+                rx="11"
+                fill="#D4AF37"
+                stroke="#FFFFFF"
+                stroke-width="1.8"
+                filter="url(#pin-shadow)"
+              />
+              <text
+                class="svg-official-text"
+                x="0"
+                y="0.5"
+                text-anchor="middle"
+                dominant-baseline="central"
+                fill="#0F172A"
+                font-size="10.5"
+                font-weight="800"
+              >${escapeHtml(officialText)}</text>
+            </g>
+          </g>
         `;
+
+        const offTextEl = officialLayer.querySelector('.svg-official-text');
+        const offRectEl = officialLayer.querySelector('.svg-official-bg');
+        if (offTextEl && offRectEl && typeof offTextEl.getComputedTextLength === 'function') {
+          const w = offTextEl.getComputedTextLength() + 20;
+          if (w > 20) {
+            offRectEl.setAttribute('x', (-w / 2).toFixed(1));
+            offRectEl.setAttribute('width', w.toFixed(1));
+          }
+        }
 
         if (banner) {
           document.getElementById('reveal-mission-title').textContent = official.name;
@@ -2182,23 +2836,15 @@
 
         if (state.lastRevealedMission !== official.name) {
           state.lastRevealedMission = official.name;
+          closeMissionPopover();
+          zoomToCoordinates(official.lat, official.lng, getTargetZoomForMission(official), 1100);
           fireCelebrationConfetti();
         }
       } else {
+        officialLayer.innerHTML = '';
         state.lastRevealedMission = null;
         if (banner) banner.classList.add('hidden');
       }
-
-      pinsLayer.innerHTML = pinsHtml;
-
-      // Eventos de clique nas bolinhas
-      pinsLayer.querySelectorAll('.mission-pin').forEach(pinEl => {
-        pinEl.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const mName = pinEl.getAttribute('data-mission-pin');
-          if (mName) openMissionPopover(mName);
-        });
-      });
 
       if (state.activePopoverMission) {
         if (missionGroups.has(state.activePopoverMission)) {
@@ -2250,12 +2896,12 @@
         }
       }
 
-      // Clique em itens do painel lateral pulsa o pino e abre o popover
+      // Clique em qualquer missão/palpite no painel lateral dispara Zoom In suave + Popover
       document.querySelectorAll('[data-select-mission]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const mName = btn.getAttribute('data-select-mission');
-          if (mName) openMissionPopover(mName);
+          if (mName) zoomToMission(mName);
         });
       });
     }
@@ -2338,7 +2984,13 @@
         window.addEventListener('hashchange', handleRouteChange);
         window.addEventListener('resize', resizeMapStage);
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') closeMissionPopover();
+          if (e.key === 'Escape') {
+            if (state.currentZoom > 1.05) {
+              resetWorldZoom();
+            } else {
+              closeMissionPopover();
+            }
+          }
         });
         document.addEventListener('fullscreenchange', () => {
           const navbar = document.getElementById('top-navbar');
@@ -2347,8 +2999,9 @@
           setTimeout(resizeMapStage, 120);
         });
 
-        // Pré-carrega o mapa detalhado em segundo plano de forma silenciosa
+        // Pré-carrega fronteiras detalhadas do mundo e das 27 UFs do Brasil em segundo plano
         upgradeWorldMapInBackground();
+        upgradeBrazilStatesInBackground();
 
         handleRouteChange();
       } catch (err) {
